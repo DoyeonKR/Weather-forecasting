@@ -29,6 +29,7 @@ import {
   Wind,
   ChatCircleDots,
   EnvelopeSimple,
+  Eye,
 } from '@phosphor-icons/react'
 import { locate, type Located } from './lib/geo'
 import { iconTone, weatherIcon, type UiIcon } from './lib/weatherIcon'
@@ -903,14 +904,17 @@ export default function App() {
         <div>
           <h1 className="brand">무능한 날씨예측기</h1>
           {/* 감싸는 요소를 고정으로 둬야 안쪽이 버튼과 문구로 교체돼도 읽어준다 */}
-          <span className="top-meta" aria-live="polite">
-            {status === 'loading' ? (
-              <span className="update-status">갱신 중…</span>
-            ) : status === 'error' ? (
-              <button type="button" className="visitors err" aria-label="날씨 갱신 실패, 눌러서 다시 시도" onClick={() => selectPlace(selectedId)}>
-                갱신 실패 · 다시 시도
-              </button>
-            ) : null}
+          <span className="top-meta">
+            {visitors !== null && <span className="visitors"><Eye size={13} aria-hidden /> 오늘 {visitors}명 방문</span>}
+            <span aria-live="polite">
+              {status === 'loading' ? (
+                <span className="update-status">갱신 중…</span>
+              ) : status === 'error' ? (
+                <button type="button" className="visitors err" aria-label="날씨 갱신 실패, 눌러서 다시 시도" onClick={() => selectPlace(selectedId)}>
+                  갱신 실패 · 다시 시도
+                </button>
+              ) : null}
+            </span>
           </span>
         </div>
         <div className="top-right">
