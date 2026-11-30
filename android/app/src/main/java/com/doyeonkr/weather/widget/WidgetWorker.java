@@ -68,9 +68,9 @@ public class WidgetWorker extends Worker {
             return Result.success();
         }
         String q = String.format(Locale.US,
-            "/v1/forecast?latitude=%.4f&longitude=%.4f&timezone=auto&past_days=1&forecast_days=2"
+            "/v1/forecast?latitude=%.4f&longitude=%.4f&timezone=auto&past_days=1&forecast_days=4"
                 + "&current=temperature_2m,weather_code,is_day&hourly=temperature_2m,precipitation"
-                + "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max",
+                + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
             WidgetStore.lat(c), WidgetStore.lon(c));
         for (String host : HOSTS) {
             try {
@@ -84,12 +84,29 @@ public class WidgetWorker extends Worker {
                 JSONArray hourly = j.getJSONObject("hourly").getJSONArray("temperature_2m");
                 double delta = hourly.isNull(hour) ? 0 : temp - hourly.getDouble(hour);
                 JSONObject daily = j.getJSONObject("daily");
-                // daily 는 [어제, 오늘, 내일] (past_days=1, forecast_days=2) — 오늘은 1 번
+                // daily 는 [어제, 오늘, 내일, 모레, 글피] (past_days=1, forecast_days=4) — 오늘은 1 번
                 int today = 1;
-                double hi = daily.getJSONArray("temperature_2m_max").getDouble(today);
-                double lo = daily.getJSONArray("temperature_2m_min").getDouble(today);
+                JSONArray dTime = daily.getJSONArray("time");
+                JSONArray dCode = daily.getJSONArray("weather_code");
+                JSONArray dHi = daily.getJSONArray("temperature_2m_max");
+                JSONArray dLo = daily.getJSONArray("temperature_2m_min");
                 JSONArray pr = daily.getJSONArray("precipitation_probability_max");
+                double hi = dHi.getDouble(today);
+                double lo = dLo.getDouble(today);
                 int rain = pr.isNull(today) ? -1 : pr.getInt(today);
+                // 4×2 주간 위젯용 오늘 포함 4일치
+                int count = Math.min(4, Math.max(0, dTime.length() - today));
+                WidgetWeekDays.Day[] days = new WidgetWeekDays.Day[count];
+                for (int k = 0; k < count; k++) {
+                    int idx = today + k;
+                    days[k] = new WidgetWeekDays.Day(
+                        dTime.optString(idx, ""),
+                        dCode.optInt(idx, 0),
+                        dHi.optDouble(idx, 0),
+                        dLo.optDouble(idx, 0),
+                        pr.isNull(idx) ? -1 : pr.optInt(idx, -1)
+                    );
+                }
                 // 다음 비: 지금부터 24시간 안 — hourly 는 어제 0시부터라 지금은 24 + hour 번째 칸
                 JSONArray hp = j.getJSONObject("hourly").getJSONArray("precipitation");
                 double[] precip = new double[hp.length()];
@@ -97,7 +114,7 @@ public class WidgetWorker extends Worker {
                 int after = WidgetRain.hoursUntil(precip, 24 + hour);
                 long hourStart = System.currentTimeMillis() / 3_600_000L * 3_600_000L; // 지금 시각의 정각 (분·초 버림)
                 long rainAt = after < 0 ? 0 : hourStart + after * 3_600_000L;
-                WidgetStore.saveWeather(c, temp, code, day, hi, lo, rain, delta, rainAt);
+                WidgetStore.saveWeather(c, temp, code, day, hi, lo, rain, delta, rainAt, WidgetWeekDays.encode(days));
                 WidgetStore.renderAll(c);
                 return Result.success();
             } catch (Exception ignored) {

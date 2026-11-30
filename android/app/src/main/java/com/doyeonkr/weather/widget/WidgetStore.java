@@ -64,7 +64,11 @@ public final class WidgetStore {
     }
 
     static void saveWeather(Context c, double temp, int code, boolean isDay, double hi, double lo, int rainProb, double delta, long rainAt) {
-        prefs(c).edit()
+        saveWeather(c, temp, code, isDay, hi, lo, rainProb, delta, rainAt, null);
+    }
+
+    static void saveWeather(Context c, double temp, int code, boolean isDay, double hi, double lo, int rainProb, double delta, long rainAt, String daysEncoded) {
+        SharedPreferences.Editor e = prefs(c).edit()
             .putFloat("temp", (float) temp)
             .putInt("code", code)
             .putBoolean("day", isDay)
@@ -73,8 +77,9 @@ public final class WidgetStore {
             .putInt("rain", rainProb)
             .putLong("rain_at", rainAt)
             .putFloat("delta", (float) delta)
-            .putLong("at", System.currentTimeMillis())
-            .apply();
+            .putLong("at", System.currentTimeMillis());
+        if (daysEncoded != null) e.putString("days", daysEncoded);
+        e.apply();
     }
 
     /** 위젯 한 장에 그릴 값. 저장소에서 읽거나(fromPrefs), 미리보기 화면이 직접 만든다 */
@@ -88,6 +93,8 @@ public final class WidgetStore {
         /** 다음 비 시작 시각(ms, 정각), 없으면 0 (WidgetRain) */
         public long rainAt;
         public boolean day = true;
+        /** 오늘 포함 최대 4일치 예보 (4×2 주간 위젯용) */
+        public WidgetWeekDays.Day[] days = new WidgetWeekDays.Day[0];
     }
 
     static Snapshot fromPrefs(Context c) {
@@ -105,6 +112,7 @@ public final class WidgetStore {
         s.rain = p.getInt("rain", -1);
         s.rainAt = p.getLong("rain_at", 0);
         s.delta = p.getFloat("delta", 0);
+        s.days = WidgetWeekDays.decode(p.getString("days", ""));
         return s;
     }
 
@@ -112,6 +120,7 @@ public final class WidgetStore {
     // 이 폭에서 "-12°" 옆에 "대체로 맑음"이 들어가도록 긴 기온은 글씨를 줄인다 (LONG_TEMP_DP)
     static final int WIDE_MIN_W = 220;
     static final int WIDE_TEMP_DP = 54, LONG_TEMP_DP = 44;
+    static final int WEEK_TEMP_DP = 38, WEEK_LONG_TEMP_DP = 32;
 
     /**
      * 높이 기준(dp) — 이보다 낮으면 글줄을 아래에서부터 숨긴다. 글자 크기 설정(크게)에 맞춰 올린다:
@@ -127,13 +136,25 @@ public final class WidgetStore {
     static int compactMetaH(Context c) { return heightFor(c, 168, 110); } // 이보다 낮으면 좁은 판 맨 아래 비 확률·시각 줄을 숨긴다
     static int wideFullH(Context c) { return heightFor(c, 135, 95); }    // 이보다 낮으면 넓은 판 아래 줄·최고/최저 줄을 숨긴다
 
-    /** 놓여 있는 위젯을 모두 다시 그린다 */
+    /** 오늘 날씨 위젯이나 주간 위젯 중 하나라도 홈 화면에 놓여 있나 */
+    static boolean hasAnyWidget(Context c) {
+        AppWidgetManager m = AppWidgetManager.getInstance(c);
+        return m.getAppWidgetIds(new ComponentName(c, WeatherWidget.class)).length > 0
+            || m.getAppWidgetIds(new ComponentName(c, WeatherWeekWidget.class)).length > 0;
+    }
+
+    /** 놓여 있는 위젯(오늘·주간)을 모두 다시 그린다 */
     public static void renderAll(Context c) {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         int[] ids = m.getAppWidgetIds(new ComponentName(c, WeatherWidget.class));
-        if (ids.length == 0) return;
+        int[] weekIds = m.getAppWidgetIds(new ComponentName(c, WeatherWeekWidget.class));
+        if (ids.length == 0 && weekIds.length == 0) return;
         Snapshot s = fromPrefs(c);
         for (int id : ids) render(c, m, id, s);
+        if (weekIds.length > 0) {
+            RemoteViews wv = buildWeek(c, s);
+            for (int id : weekIds) m.updateAppWidget(id, wv);
+        }
     }
 
     /** 위젯 한 장 — 크기에 맞는 판으로 그린다 */
@@ -208,6 +229,71 @@ public final class WidgetStore {
         v.setViewVisibility(R.id.w_drop, hasRain ? View.VISIBLE : View.GONE);
         v.setViewVisibility(R.id.w_rain, hasRain ? View.VISIBLE : View.GONE);
         v.setTextViewText(R.id.w_rain, next != null ? next : hasRain ? s.rain + "%" : "");
+        return v;
+    }
+
+    private static final int[] WEEK_ROWS = { R.id.ww_r0, R.id.ww_r1, R.id.ww_r2, R.id.ww_r3 };
+    private static final int[] WEEK_DAYS = { R.id.ww_d0, R.id.ww_d1, R.id.ww_d2, R.id.ww_d3 };
+    private static final int[] WEEK_ICONS = { R.id.ww_i0, R.id.ww_i1, R.id.ww_i2, R.id.ww_i3 };
+    private static final int[] WEEK_PROBS = { R.id.ww_p0, R.id.ww_p1, R.id.ww_p2, R.id.ww_p3 };
+    private static final int[] WEEK_HIS = { R.id.ww_hi0, R.id.ww_hi1, R.id.ww_hi2, R.id.ww_hi3 };
+    private static final int[] WEEK_LOS = { R.id.ww_lo0, R.id.ww_lo1, R.id.ww_lo2, R.id.ww_lo3 };
+
+    /** 4×2 주간 위젯: 왼쪽(지금 날씨·어제 비교) + 오른쪽(오늘 포함 4일치 예보) */
+    public static RemoteViews buildWeek(Context c, Snapshot s) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_weather_week);
+        Intent open = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent pi = PendingIntent.getActivity(c, 1, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        v.setOnClickPendingIntent(android.R.id.background, pi);
+
+        if (!s.ready) {
+            v.setInt(android.R.id.background, "setBackgroundResource", R.drawable.widget_bg_clear_day);
+            v.setViewVisibility(R.id.ww_pin, View.GONE);
+            v.setTextViewText(R.id.ww_place, "무능한 날씨예측기");
+            v.setTextViewText(R.id.ww_temp, "");
+            v.setImageViewResource(R.id.ww_icon, R.drawable.ic_w_partly_day);
+            v.setTextViewText(R.id.ww_cond, s.hasPlace ? "날씨 받는 중" : "앱을 한 번 열면");
+            v.setTextViewText(R.id.ww_compare, s.hasPlace ? "잠시만 기다려 주세요" : "여기에 4일 예보가 나와요");
+            v.setTextColor(R.id.ww_compare, 0xE6FFFFFF);
+            v.setViewVisibility(R.id.ww_drop, View.GONE);
+            v.setTextViewText(R.id.ww_rain, "눌러서 앱 열기");
+            v.setTextViewText(R.id.ww_time, "");
+            for (int k = 0; k < 4; k++) v.setViewVisibility(WEEK_ROWS[k], View.INVISIBLE);
+            return v;
+        }
+
+        v.setInt(android.R.id.background, "setBackgroundResource", background(s.code, s.day));
+        v.setViewVisibility(R.id.ww_pin, View.VISIBLE);
+        v.setTextViewText(R.id.ww_place, s.place.isEmpty() ? "우리 동네" : s.place);
+        String t = Math.round(s.temp) + "°";
+        v.setTextViewText(R.id.ww_temp, t);
+        v.setTextViewTextSize(R.id.ww_temp, TypedValue.COMPLEX_UNIT_DIP, t.length() >= 4 ? WEEK_LONG_TEMP_DP : WEEK_TEMP_DP);
+        v.setImageViewResource(R.id.ww_icon, icon(s.code, s.day));
+        v.setTextViewText(R.id.ww_cond, label(s.code));
+        v.setTextViewText(R.id.ww_compare, compare(s.delta));
+        v.setTextColor(R.id.ww_compare, compareColor(s.delta));
+
+        String next = WidgetRain.label(s.rainAt, System.currentTimeMillis(), java.util.TimeZone.getDefault());
+        boolean hasRain = next != null || s.rain >= 0;
+        v.setViewVisibility(R.id.ww_drop, hasRain ? View.VISIBLE : View.GONE);
+        v.setTextViewText(R.id.ww_rain, next != null ? next : hasRain ? s.rain + "%" : "");
+        v.setTextViewText(R.id.ww_time, new SimpleDateFormat("a h:mm", Locale.KOREA).format(new Date(s.at)));
+
+        WidgetWeekDays.Day[] days = s.days == null ? new WidgetWeekDays.Day[0] : s.days;
+        for (int k = 0; k < 4; k++) {
+            if (k < days.length && days[k] != null) {
+                WidgetWeekDays.Day d = days[k];
+                v.setViewVisibility(WEEK_ROWS[k], View.VISIBLE);
+                v.setTextViewText(WEEK_DAYS[k], WidgetWeekDays.dayLabel(k, d.date));
+                v.setTextColor(WEEK_DAYS[k], WidgetWeekDays.dayColor(k, d.date));
+                v.setImageViewResource(WEEK_ICONS[k], icon(d.code, true));
+                v.setTextViewText(WEEK_PROBS[k], WidgetWeekDays.probLabel(d.prob));
+                v.setTextViewText(WEEK_HIS[k], Math.round(d.hi) + "°");
+                v.setTextViewText(WEEK_LOS[k], Math.round(d.lo) + "°");
+            } else {
+                v.setViewVisibility(WEEK_ROWS[k], View.INVISIBLE);
+            }
+        }
         return v;
     }
 

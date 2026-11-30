@@ -6,4 +6,6 @@
     <string name="custom_url_scheme">com.doyeonkr.weather</string>
     <string name="widget_name">오늘 날씨</string>
     <string name="widget_description">지금 기온과 어제 이맘때와의 차이</string>
+    <string name="widget_week_name">주간 날씨 (4×2)</string>
+    <string name="widget_week_description">지금 날씨·어제 비교와 4일치 예보를 한눈에</string>
 </resources>

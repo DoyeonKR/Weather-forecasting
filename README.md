@@ -28,7 +28,7 @@
 - **위치 즐겨찾기**: 동네 검색으로 등록하면 어디서든 그 지역 날씨·레이더 조회 (localStorage)
 - **날씨 배경 테마**: 현재 날씨와 밤낮에 따라 배경이 자동 변경 (맑음/흐림/비/눈/뇌우/안개, 8종)
 - **PWA**: 홈 화면에 설치하면 전체화면 앱처럼 실행
-- **안드로이드 앱 + 홈 화면 위젯**: 지금 기온·날씨·최고/최저·어제 이맘때와 차이·비 올 확률(24시간 안에 비가 오면 "15시 비"). 크기(2칸/3칸 이상)에 따라 판이 바뀌고 날씨·낮밤에 따라 배경이 바뀜. 30분마다 갱신
+- **안드로이드 앱 + 홈 화면 위젯**: 「오늘 날씨」(지금 기온·날씨·최고/최저·어제 이맘때와 차이·비 올 확률/다음 비, 크기별 판 전환)와 4×2 「주간 날씨」(지금 날씨·어제 비교 + 오늘 포함 4일치 예보). 날씨·낮밤에 따라 배경이 바뀌며 30분마다 갱신
 - **앱 안 업데이트**: 새 버전이 나오면 앱 아래에 카드가 뜨고 눌러서 바로 설치
 
 ## 기술 스택
@@ -179,7 +179,9 @@ android/app/src/
 │   │   ├── NotifyAlarmReceiver.java · NotifyBootReceiver.java · NotifyRefreshWorker.java
 │   │   └── NotifyStore.java · Notifier.java · Lines.java · NotifyApi.java
 │   └── widget/
-│       ├── WeatherWidget.java     # 위젯 생명주기 (놓기·크기 변경·치우기)
+│       ├── WeatherWidget.java     # 오늘 날씨 위젯 생명주기 (놓기·크기 변경·치우기)
+│       ├── WeatherWeekWidget.java # 4×2 주간 날씨 위젯 생명주기 (4일치 예보)
+│       ├── WidgetWeekDays.java    # 주간 위젯 4일치 직렬화·요일·강수확률 규칙 (WidgetWeekTest)
 │       ├── WidgetStore.java       # 저장된 값으로 위젯 그리기, 크기별 판 고르기
 │       ├── WidgetRain.java        # 위젯 "다음 비" (24시간 안, WidgetRainTest)
 │       └── WidgetWorker.java      # 30분마다 Open-Meteo 에서 날씨 받기

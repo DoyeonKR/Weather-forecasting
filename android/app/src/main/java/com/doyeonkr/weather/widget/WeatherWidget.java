@@ -30,6 +30,7 @@ public class WeatherWidget extends AppWidgetProvider {
 
     @Override
     public void onDisabled(Context c) {
-        WidgetWorker.cancel(c); // 마지막 위젯을 치우면 갱신도 멈춘다
+        // 주간 위젯 등 다른 위젯이 아직 놓여 있으면 주기 갱신을 멈추지 않는다
+        if (!WidgetStore.hasAnyWidget(c)) WidgetWorker.cancel(c);
     }
 }

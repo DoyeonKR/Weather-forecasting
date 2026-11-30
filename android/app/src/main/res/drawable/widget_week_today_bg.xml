@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 주간 위젯의 "오늘" 행을 은은하게 강조하는 반투명 유리 필 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#1CFFFFFF" />
+    <corners android:radius="8dp" />
+</shape>

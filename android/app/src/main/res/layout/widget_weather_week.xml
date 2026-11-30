@@ -1,0 +1,432 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 홈 화면 4×2 주간 날씨 위젯: 왼쪽(지금 날씨·어제 비교) + 오른쪽(오늘 포함 4일치 예보) -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg_clear_day"
+    android:clipToOutline="true"
+    android:orientation="horizontal"
+    android:paddingStart="16dp"
+    android:paddingTop="13dp"
+    android:paddingEnd="14dp"
+    android:paddingBottom="13dp">
+
+    <!-- 왼쪽: 현재 위치 · 기온 · 어제 비교 · 다음 비 -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="43"
+        android:orientation="vertical"
+        android:paddingEnd="10dp">
+
+        <!-- 동네 이름 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/ww_pin"
+                android:layout_width="10dp"
+                android:layout_height="10dp"
+                android:layout_marginEnd="4dp"
+                android:src="@drawable/ic_w_pin" />
+
+            <TextView
+                android:id="@+id/ww_place"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:singleLine="true"
+                android:text="수원시 장지동"
+                android:textColor="#F2FFFFFF"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <!-- 중앙: 아이콘 + 현재 기온 + 상태 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/ww_temp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="-0.05"
+                    android:singleLine="true"
+                    android:text="13°"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="38dp"
+                    android:textStyle="bold" />
+
+                <ImageView
+                    android:id="@+id/ww_icon"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:layout_marginStart="6dp"
+                    android:src="@drawable/ic_w_partly_day" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/ww_cond"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:singleLine="true"
+                android:text="대체로 맑음"
+                android:textColor="#E6FFFFFF"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <!-- 하단: 어제 비교(핵심 포인트) + 다음 비/시각 -->
+        <TextView
+            android:id="@+id/ww_compare"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:singleLine="true"
+            android:text="어제보다 8° 따뜻해요"
+            android:textColor="#FFFFD27A"
+            android:textSize="11.5sp" />
+
+        <LinearLayout
+            android:id="@+id/ww_meta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/ww_drop"
+                android:layout_width="9dp"
+                android:layout_height="9dp"
+                android:layout_marginEnd="3dp"
+                android:src="@drawable/ic_w_drop" />
+
+            <TextView
+                android:id="@+id/ww_rain"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:text="8%"
+                android:textColor="#B8FFFFFF"
+                android:textSize="10.5sp" />
+
+            <TextView
+                android:id="@+id/ww_time"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:singleLine="true"
+                android:text="오후 4:46"
+                android:textColor="#80FFFFFF"
+                android:textSize="10sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- 세로 구분선 -->
+    <ImageView
+        android:layout_width="1dp"
+        android:layout_height="match_parent"
+        android:layout_marginTop="3dp"
+        android:layout_marginBottom="3dp"
+        android:background="#24FFFFFF" />
+
+    <!-- 오른쪽: 4일치 예보 (오늘 · 내일 · 모레 · 글피) -->
+    <LinearLayout
+        android:id="@+id/ww_days"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="57"
+        android:orientation="vertical"
+        android:paddingStart="10dp">
+
+        <!-- 1일차 (오늘 — 은은한 유리 필 강조) -->
+        <LinearLayout
+            android:id="@+id/ww_r0"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="@drawable/widget_week_today_bg"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp">
+
+            <TextView
+                android:id="@+id/ww_d0"
+                android:layout_width="28dp"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:singleLine="true"
+                android:text="오늘"
+                android:textColor="#FFFFFFFF"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <ImageView
+                android:id="@+id/ww_i0"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:src="@drawable/ic_w_partly_day" />
+
+            <TextView
+                android:id="@+id/ww_p0"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:singleLine="true"
+                android:text="20%"
+                android:textColor="#FF9AD0FF"
+                android:textSize="10.5sp" />
+
+            <TextView
+                android:id="@+id/ww_hi0"
+                android:layout_width="28dp"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="end"
+                android:singleLine="true"
+                android:text="16°"
+                android:textColor="#FFFFFFFF"
+                android:textSize="12.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/ww_lo0"
+                android:layout_width="26dp"
+                android:layout_height="wrap_content"
+                android:gravity="end"
+                android:singleLine="true"
+                android:text="4°"
+                android:textColor="#99FFFFFF"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <ImageView
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="4dp"
+            android:background="#1AFFFFFF" />
+
+        <!-- 2일차 -->
+        <LinearLayout
+            android:id="@+id/ww_r1"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp">
+
+            <TextView
+                android:id="@+id/ww_d1"
+                android:layout_width="28dp"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:singleLine="true"
+                android:text="화"
+                android:textColor="#E6FFFFFF"
+                android:textSize="12sp" />
+
+            <ImageView
+                android:id="@+id/ww_i1"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:src="@drawable/ic_w_sun" />
+
+            <TextView
+                android:id="@+id/ww_p1"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:singleLine="true"
+                android:text=""
+                android:textColor="#FF9AD0FF"
+                android:textSize="10.5sp" />
+
+            <TextView
+                android:id="@+id/ww_hi1"
+                android:layout_width="28dp"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="end"
+                android:singleLine="true"
+                android:text="13°"
+                android:textColor="#FFFFFFFF"
+                android:textSize="12.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/ww_lo1"
+                android:layout_width="26dp"
+                android:layout_height="wrap_content"
+                android:gravity="end"
+                android:singleLine="true"
+                android:text="5°"
+                android:textColor="#99FFFFFF"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <ImageView
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="4dp"
+            android:background="#1AFFFFFF" />
+
+        <!-- 3일차 -->
+        <LinearLayout
+            android:id="@+id/ww_r2"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp">
+
+            <TextView
+                android:id="@+id/ww_d2"
+                android:layout_width="28dp"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:singleLine="true"
+                android:text="수"
+                android:textColor="#E6FFFFFF"
+                android:textSize="12sp" />
+
+            <ImageView
+                android:id="@+id/ww_i2"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:src="@drawable/ic_w_cloud" />
+
+            <TextView
+                android:id="@+id/ww_p2"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:singleLine="true"
+                android:text=""
+                android:textColor="#FF9AD0FF"
+                android:textSize="10.5sp" />
+
+            <TextView
+                android:id="@+id/ww_hi2"
+                android:layout_width="28dp"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="end"
+                android:singleLine="true"
+                android:text="15°"
+                android:textColor="#FFFFFFFF"
+                android:textSize="12.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/ww_lo2"
+                android:layout_width="26dp"
+                android:layout_height="wrap_content"
+                android:gravity="end"
+                android:singleLine="true"
+                android:text="2°"
+                android:textColor="#99FFFFFF"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <ImageView
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="4dp"
+            android:background="#1AFFFFFF" />
+
+        <!-- 4일차 -->
+        <LinearLayout
+            android:id="@+id/ww_r3"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp">
+
+            <TextView
+                android:id="@+id/ww_d3"
+                android:layout_width="28dp"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:singleLine="true"
+                android:text="목"
+                android:textColor="#E6FFFFFF"
+                android:textSize="12sp" />
+
+            <ImageView
+                android:id="@+id/ww_i3"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:src="@drawable/ic_w_rain" />
+
+            <TextView
+                android:id="@+id/ww_p3"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:singleLine="true"
+                android:text="70%"
+                android:textColor="#FF9AD0FF"
+                android:textSize="10.5sp" />
+
+            <TextView
+                android:id="@+id/ww_hi3"
+                android:layout_width="28dp"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="end"
+                android:singleLine="true"
+                android:text="15°"
+                android:textColor="#FFFFFFFF"
+                android:textSize="12.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/ww_lo3"
+                android:layout_width="26dp"
+                android:layout_height="wrap_content"
+                android:gravity="end"
+                android:singleLine="true"
+                android:text="9°"
+                android:textColor="#99FFFFFF"
+                android:textSize="12sp" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>
