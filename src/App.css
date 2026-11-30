@@ -2766,6 +2766,10 @@ body {
   bottom: calc(24px + env(safe-area-inset-bottom));
   z-index: 2500;
   transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 28px);
   padding: 10px 16px;
   border-radius: 999px;
   background: rgba(8, 12, 20, 0.92);
@@ -4434,4 +4438,108 @@ summary:active {
 /* 아침 하늘은 해가 오른쪽 아래 — 햇살이 카드에 들어오게 */
 .hero.sky-day::before {
   background-position: 0 0, 72% 65%;
+}
+
+/* 즐겨찾기 삭제 되돌리기 버튼 */
+.toast-undo {
+  border: 0;
+  border-radius: 999px;
+  padding: 4px 10px;
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffd166;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.toast-undo:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+/* 지역 검색창 닫기 버튼 */
+.search-close {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.search-close:hover {
+  color: var(--ink);
+  background: rgba(15, 23, 42, 0.05);
+}
+
+/* 첫 방문 로딩 스켈레톤 */
+.skel-wrap {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px 14px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.skel-bar,
+.skel-line,
+.skel-temp,
+.skel-tile {
+  border-radius: 12px;
+  background: linear-gradient(90deg, rgba(15, 23, 42, 0.06) 25%, rgba(15, 23, 42, 0.11) 50%, rgba(15, 23, 42, 0.06) 75%);
+  background-size: 200% 100%;
+  animation: skel-shimmer 1.4s ease-in-out infinite;
+}
+.skel-bar {
+  height: 36px;
+  width: 60%;
+}
+.skel-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px 18px;
+}
+.skel-line.sm {
+  height: 16px;
+  width: 36%;
+}
+.skel-temp {
+  height: 76px;
+  width: 48%;
+  border-radius: 16px;
+}
+.skel-line.lg {
+  height: 22px;
+  width: 78%;
+}
+.skel-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 6px;
+}
+.skel-tile {
+  height: 68px;
+}
+.skel-caption {
+  text-align: center;
+  font-size: 13px;
+  margin-top: 4px;
+}
+@keyframes skel-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skel-bar,
+  .skel-line,
+  .skel-temp,
+  .skel-tile {
+    animation: none;
+  }
 }

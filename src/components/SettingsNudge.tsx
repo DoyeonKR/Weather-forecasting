@@ -22,6 +22,7 @@ function savedTime(key: string, fallback: string): string {
 
 const NEVER_KEY = 'eojeboda.settingsNudge.never'
 const SESSION_KEY = 'eojeboda.settingsNudge.shown'
+const VISITS_KEY = 'eojeboda.settingsNudge.visits'
 
 // 앱(APK) 안에서는 웹 푸시 대신 앱 알림(1.0.110+)·홈 화면 위젯을 소개한다
 const WIDGET_FEATURE = { Icon: House, title: '홈 화면 위젯', desc: '앱을 열지 않아도 지금 기온·어제와 차이' }
@@ -31,7 +32,7 @@ const FEATURES = [
   { Icon: Bell, title: '푸시 알림', desc: '아침·밤 브리핑, 비·미세먼지 알림' },
   { Icon: MapPin, title: '지역 설정', desc: '처음 열 때 보여줄 우리 동네' },
   { Icon: ChatCircleText, title: '앱 말투', desc: '욕쟁이 할머니, 동네 형, 커뮤니티' },
-  { Icon: SlidersHorizontal, title: '내 맞춤 설정', desc: '출퇴근 시간, 체감 보정, 화면 스타일' },
+  { Icon: SlidersHorizontal, title: '내 맞춤 설정', desc: '출퇴근 시간, 체감 보정, 배경 효과' },
 ]
 
 function shouldShow(): boolean {
@@ -39,6 +40,10 @@ function shouldShow(): boolean {
     if (localStorage.getItem(NEVER_KEY) === '1') return false
     if (sessionStorage.getItem(SESSION_KEY) === '1') return false
     sessionStorage.setItem(SESSION_KEY, '1')
+    // 첫 방문에는 날씨를 바로 보게 하고, 두 번째 방문부터 설정을 안내한다
+    const visits = (Number(localStorage.getItem(VISITS_KEY)) || 0) + 1
+    localStorage.setItem(VISITS_KEY, String(visits))
+    if (visits < 2) return false
     return true
   } catch {
     // 저장소가 막혀 있으면 "다시 보지 않기"를 지킬 수 없다 → 띄우지 않는다

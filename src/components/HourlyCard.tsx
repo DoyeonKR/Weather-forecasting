@@ -112,7 +112,8 @@ export default function HourlyCard({ wx, embedded = false, observed = null }: Pr
   // 양이 한 번도 없어도 지금 비가 오거나 올 수 있으면 "비" 줄을 보여준다
   const anyRain = anyRainAmount || note !== null
   const dates = idx.map((i) => new Date(time[i]))
-  const hours = dates.map((d) => d.getHours())
+  // 문자열의 시(HH)를 그대로 읽어 서머타임 전환일에도 현지 시각이 어긋나지 않게 한다
+  const hours = idx.map((i) => Number(time[i].slice(11, 13)))
   const labels = idx.map((i) => codeLabel(code?.[i] ?? wx.nowCode).label)
   // "지금" 칸 그림도 관측을 따른다 — 예보가 맑음이어도 지금 비가 오면 비 (위 날씨 카드와 같게)
   if (observed?.raining) labels[0] = observed.snow ? '눈' : '비'

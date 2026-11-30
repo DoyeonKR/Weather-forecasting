@@ -1,6 +1,6 @@
 // 위치 바 — 항상 보이는 동네 검색 + 현재 위치/즐겨찾기 칩
 import { useEffect, useRef, useState } from 'react'
-import { ArrowClockwise, CaretLeft, CaretRight, Crosshair, MagnifyingGlass, MapPin, Star, X } from '@phosphor-icons/react'
+import { ArrowClockwise, CaretLeft, CaretRight, Crosshair, MapPin, Star, X } from '@phosphor-icons/react'
 import { searchPlaces, type Place } from '../lib/places'
 import { useLongPressReorder } from '../lib/reorder'
 import { trackEvent } from '../lib/track'
@@ -45,14 +45,13 @@ export default function PlaceBar({
   const [editMode, setEditMode] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
-  const toggleRef = useRef<HTMLButtonElement>(null)
   const focusOnOpen = useRef(false)
   const searchSeq = useRef(0)
 
   useEffect(() => {
     if (!openSearchSignal) return
     focusOnOpen.current = true
-    setSearchOpen(true)
+    setSearchOpen((was) => !was)
   }, [openSearchSignal])
 
   // 검색창이 그려진 뒤에 커서를 둔다 (이미 열려 있었으면 바로)
@@ -91,7 +90,6 @@ export default function PlaceBar({
     setSearchedQuery('')
     setResults([])
     setSearchError(false)
-    toggleRef.current?.focus()
   }
 
   function pick(p: Place) {
@@ -148,9 +146,7 @@ export default function PlaceBar({
                 type="button"
                 className="chip-x"
                 aria-label={`${p.name} 즐겨찾기 삭제`}
-                onClick={() => {
-                  if (confirm(`'${p.name}' 을(를) 즐겨찾기에서 지울까요?`)) onRemove(p.id)
-                }}
+                onClick={() => onRemove(p.id)}
               >
                 <X size={13} aria-hidden />
               </button>
@@ -168,22 +164,6 @@ export default function PlaceBar({
           </button>
         )}
       </div>
-        <button
-          ref={toggleRef}
-          type="button"
-          className="chip ghost search-toggle"
-          aria-expanded={searchOpen}
-          aria-controls="place-search"
-          onClick={() => {
-            if (searchOpen) closeSearch()
-            else {
-              focusOnOpen.current = true
-              setSearchOpen(true)
-            }
-          }}
-        >
-          <MagnifyingGlass size={16} weight="bold" aria-hidden /> {searchOpen ? '검색 닫기' : '지역 검색'}
-        </button>
       </div>
 
       {searchOpen && (
@@ -218,6 +198,9 @@ export default function PlaceBar({
             <button type="submit" className="search-btn" disabled={busy || !query.trim()}>
               {busy ? <ArrowClockwise size={18} className="spin" aria-hidden /> : '검색'}
               {busy && <span className="sr-only">검색 중</span>}
+            </button>
+            <button type="button" className="search-close" aria-label="검색 닫기" onClick={closeSearch}>
+              <X size={16} weight="bold" aria-hidden />
             </button>
           </form>
           <div id="place-search-status" className="search-status" role="status">

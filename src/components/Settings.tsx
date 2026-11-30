@@ -61,6 +61,10 @@ interface Props {
   onResetFeel: () => void
   /** 오늘 방문자 수 (설정 맨 아래에도 표시) */
   visitors: number | null
+  /** 날씨 배경 효과 설정 */
+  motionEnabled: boolean
+  reducedMotion: boolean
+  onToggleMotion: () => void
 }
 
 export default function Settings({
@@ -80,6 +84,9 @@ export default function Settings({
   feelOffset,
   onResetFeel,
   visitors,
+  motionEnabled,
+  reducedMotion,
+  onToggleMotion,
 }: Props) {
   const [open, setOpen] = useState(false)
   useEffect(() => {
@@ -740,12 +747,27 @@ export default function Settings({
             </details>
 
             <details className="settings-sec settings-group">
-              <summary className="settings-sec-title"><Palette size={19} weight="duotone" aria-hidden /> 화면 스타일</summary>
+              <summary className="settings-sec-title">
+                <Palette size={19} weight="duotone" aria-hidden /> 화면 스타일{' '}
+                <small>{reducedMotion ? '동작 줄이기' : motionEnabled ? '배경 효과 켜짐' : '배경 효과 꺼짐'}</small>
+              </summary>
               <div className="settings-style-note">
                 <div className="settings-style-swatches" aria-hidden><i /><i /><i /></div>
-                첫 요약 화면과 배경은 날씨에 맞는 컬러 하늘로, 상세 정보는 모노크롬을 바탕으로 핵심 아이콘에만 포인트 색을 더해요.
-                메인 카드의 하늘 사진이 흐르고 구름·비·눈·별·번개·바람 효과가 겹쳐져요. 요약 화면의 ‘배경 효과’ 버튼으로 함께 멈출 수 있으며 기기의 동작 줄이기 설정도 따릅니다.
+                날씨에 맞는 하늘 사진과 구름·비·눈·바람 효과가 첫 화면 배경에 깔려요.
               </div>
+              <button
+                type="button"
+                className="order-reset"
+                disabled={reducedMotion}
+                aria-pressed={motionEnabled && !reducedMotion}
+                onClick={onToggleMotion}
+              >
+                {reducedMotion
+                  ? '기기 동작 줄이기 설정으로 꺼져 있어요'
+                  : motionEnabled
+                    ? '배경 효과 끄기'
+                    : '배경 효과 켜기'}
+              </button>
             </details>
             <p className="muted small settings-foot">
               오늘 방문 {visitors ?? '–'}명

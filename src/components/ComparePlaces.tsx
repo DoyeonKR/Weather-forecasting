@@ -1,5 +1,5 @@
 // 지역 vs 지역 비교 — 현재 날씨와 1주일치를 나란히
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { fetchWeather, type WeatherData } from '../lib/weather'
 import { searchPlaces, type Place } from '../lib/places'
 import { codeLabel, round1 } from '../lib/compare'
@@ -27,40 +27,54 @@ export default function ComparePlaces({ baseLabel, baseWx, favorites }: Props) {
   const [loading, setLoading] = useState(false)
   const [loadError, setLoadError] = useState(false)
   const [query, setQuery] = useState('')
+  const [searchedQuery, setSearchedQuery] = useState('')
   const [results, setResults] = useState<Place[]>([])
   const [busy, setBusy] = useState(false)
   const [searchError, setSearchError] = useState(false)
+  // 비교 지역을 연달아 눌렀을 때 먼저 시작한 요청이 나중 결과를 덮어쓰지 않도록
+  const pickSeq = useRef(0)
+  const searchSeq = useRef(0)
 
   async function pick(p: Place) {
+    const seq = ++pickSeq.current
     setQuery('')
+    setSearchedQuery('')
     setResults([])
     setOther(p)
     setLoading(true)
+    setLoadError(false)
     try {
-      setOtherWx(await fetchWeather(p.lat, p.lon))
+      const data = await fetchWeather(p.lat, p.lon)
+      if (seq !== pickSeq.current) return
+      setOtherWx(data)
       setLoadError(false)
     } catch {
+      if (seq !== pickSeq.current) return
       setOtherWx(null)
       setLoadError(true)
     } finally {
-      setLoading(false)
+      if (seq === pickSeq.current) setLoading(false)
     }
   }
 
   async function runSearch() {
     const q = query.trim()
-    if (!q) return
+    if (!q || busy) return
+    const seq = ++searchSeq.current
     setBusy(true)
     setSearchError(false)
+    setSearchedQuery(q)
+    setResults([])
     try {
       const found = await searchPlaces(q)
+      if (seq !== searchSeq.current) return
       setResults(found)
-      setSearchError(found.length === 0)
     } catch {
+      if (seq !== searchSeq.current) return
       setResults([])
       setSearchError(true)
     } finally {
-      setBusy(false)
+      if (seq === searchSeq.current) setBusy(false)
     }
   }
 
@@ -75,7 +89,6 @@ export default function ComparePlaces({ baseLabel, baseWx, favorites }: Props) {
         <span className="muted small">vs</span>
         {favorites
           .filter((f) => f.name !== baseLabel)
-          .slice(0, 3)
           .map((f) => (
             <button
               key={f.id}
@@ -90,7 +103,14 @@ export default function ComparePlaces({ baseLabel, baseWx, favorites }: Props) {
       <div className="search-row vs-search">
         <input
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => {
+            searchSeq.current++
+            setQuery(e.target.value)
+            setBusy(false)
+            setSearchedQuery('')
+            setResults([])
+            setSearchError(false)
+          }}
           onKeyDown={(e) => {
             if (e.key === 'Enter') runSearch()
           }}
@@ -99,12 +119,15 @@ export default function ComparePlaces({ baseLabel, baseWx, favorites }: Props) {
           className="search-input"
           enterKeyHint="search"
         />
-        <button type="button" className="search-btn" onClick={runSearch} disabled={busy}>
+        <button type="button" className="search-btn" onClick={runSearch} disabled={busy || !query.trim()}>
           {busy ? '…' : '검색'}
         </button>
       </div>
       {searchError && !busy && (
-        <p className="muted small search-error">검색 결과를 가져오지 못했어요.</p>
+        <p className="muted small search-error" role="status">검색 결과를 가져오지 못했어요. 연결을 확인해 주세요.</p>
+      )}
+      {!searchError && !busy && searchedQuery && results.length === 0 && (
+        <p className="muted small" role="status">‘{searchedQuery}’ 검색 결과가 없어요. 시·구·동 이름으로 찾아보세요.</p>
       )}
       {results.length > 0 && (
         <ul className="search-results">

@@ -1,8 +1,13 @@
 // "어제와 비교" 공유 카드 — 캔버스로 그림을 만들어 기기 공유 시트로 보낸다.
 // 서버가 필요 없다. 파일 공유가 안 되는 브라우저는 링크 공유 → 링크 복사 → 그림 저장 순으로 내려간다.
 
+import { buildShareUrl } from './sharePlace'
+
 export interface ShareInput {
   place: string
+  /** 공유 링크에 지역을 함께 담을 좌표 */
+  lat?: number
+  lon?: number
   nowTemp: number
   condition: string
   /** 지금 - 어제 같은 시각 */
@@ -17,7 +22,7 @@ export interface ShareInput {
 /** sheet: 기기 공유 창을 못 써서 화면 시트로 넘김(그림·복사 버튼) */
 export type ShareResult = 'shared' | 'sheet' | 'cancelled'
 
-export const SHARE_URL = 'https://doyeonkr.github.io/Weather-forecasting/?ref=share'
+export const SHARE_URL = buildShareUrl()
 const FONT = "'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif"
 
 /** 한 줄 요약 — 카드 제목과 공유 문구에 같이 쓴다 */
@@ -142,18 +147,22 @@ export async function drawShareCard(s: ShareInput): Promise<Blob | null> {
 export async function shareCompare(
   s: ShareInput,
   /** 기기 공유 창을 못 쓸 때 — 앱이 시트를 띄운다. 그림을 못 만들었어도 문구는 보낸다 */
-  onSheet: (blob: Blob | null, text: string) => void,
+  onSheet: (blob: Blob | null, text: string, shareUrl: string) => void,
 ): Promise<ShareResult> {
+  const shareUrl =
+    s.lat !== undefined && s.lon !== undefined
+      ? buildShareUrl({ lat: s.lat, lon: s.lon, name: s.place })
+      : SHARE_URL
   const text = `${s.place} ${headline(s.delta)} (지금 ${Math.round(s.nowTemp)}°, ${s.condition})`
   const blob = await drawShareCard(s).catch(() => null)
   const file = blob ? new File([blob], 'eojeboda-today.png', { type: 'image/png' }) : null
   try {
     if (file && navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file], text: `${text}\n${SHARE_URL}` })
+      await navigator.share({ files: [file], text: `${text}\n${shareUrl}` })
       return 'shared'
     }
     if (navigator.share) {
-      await navigator.share({ title: '무능한 날씨예측기', text, url: SHARE_URL })
+      await navigator.share({ title: '무능한 날씨예측기', text, url: shareUrl })
       return 'shared'
     }
   } catch (e) {
@@ -162,6 +171,6 @@ export async function shareCompare(
   }
   // 예전에는 여기서 몰래 파일을 내려받았다. 앱 안 브라우저(WebView)는 그 다운로드를 막는 일이 많아서
   // "저장했어요"라고 알려 놓고 아무것도 저장되지 않았다 → 그림을 화면에 보여주고 사용자가 고르게 한다.
-  onSheet(blob, text)
+  onSheet(blob, text, shareUrl)
   return 'sheet'
 }

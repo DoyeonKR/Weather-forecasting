@@ -33,10 +33,12 @@ async function copyText(text: string): Promise<boolean> {
 export default function ShareSheet({
   blob,
   text,
+  shareUrl = SHARE_URL,
   onClose,
 }: {
   blob: Blob | null
   text: string
+  shareUrl?: string
   onClose: () => void
 }) {
   // 주소를 만들고 지우는 일을 같은 효과 안에서 한다. useMemo 로 만들고 효과에서 지우면
@@ -112,7 +114,7 @@ export default function ShareSheet({
             type="button"
             className="order-reset"
             onClick={async () => {
-              const ok = await copyText(`${text}\n${SHARE_URL}`)
+              const ok = await copyText(`${text}\n${shareUrl}`)
               setMsg(ok ? '복사했어요' : '복사하지 못했어요. 아래 글을 길게 눌러 복사해 주세요')
               setManual(!ok)
             }}
@@ -131,7 +133,7 @@ export default function ShareSheet({
             className="share-text"
             readOnly
             rows={3}
-            value={`${text}\n${SHARE_URL}`}
+            value={`${text}\n${shareUrl}`}
             onFocus={(e) => e.currentTarget.select()}
             aria-label="공유할 문구"
           />

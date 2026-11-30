@@ -29,12 +29,13 @@ import {
   Wind,
   ChatCircleDots,
   EnvelopeSimple,
-  Eye,
 } from '@phosphor-icons/react'
 import { locate, type Located } from './lib/geo'
 import { iconTone, weatherIcon, type UiIcon } from './lib/weatherIcon'
 import { loadLast, saveLast } from './lib/lastWeather'
 import { FetchFail } from './lib/http'
+import { parseSharedPlace } from './lib/sharePlace'
+import { themeMetaColor } from './lib/themeColor'
 import { todayAhead, yesterdaySameWindow } from './lib/ahead'
 import { buildGlance } from './lib/glance'
 import { getPushAlerts, readPersonaSync, syncNotifyPlace } from './lib/push'
@@ -113,14 +114,18 @@ function tipIcon(emoji: string): UiIcon {
 
 export default function App() {
   const [status, setStatus] = useState<Status>('loading')
+  const [failHint, setFailHint] = useState<string | null>(null)
   const [favorites, setFavorites] = useState<Place[]>(loadFavorites)
+  /** 공유 링크(?lat=...&lon=...&place=...)로 들어온 임시 장소 */
+  const [initialShared] = useState<Place | null>(() => parseSharedPlace(location.search))
   const [selectedId, setSelectedId] = useState<string>(() => {
+    if (initialShared) return initialShared.id
     const home = loadHome()
     return home === 'current' || loadFavorites().some((f) => f.id === home) ? home : 'current'
   })
   const [homeId, setHomeId] = useState<string>(loadHome)
-  /** 검색으로 보는 임시 장소 (즐겨찾기 아님) */
-  const [tempPlace, setTempPlace] = useState<Place | null>(null)
+  /** 검색이나 공유 링크로 보는 임시 장소 (즐겨찾기 아님) */
+  const [tempPlace, setTempPlace] = useState<Place | null>(initialShared)
   // 지난번에 받아 둔 날씨가 있으면 스피너 없이 그것부터 보여주고 곧바로 새로 받는다
   const [boot] = useState(() => loadLast(selectedId))
   const [loc, setLoc] = useState<Located | null>(boot?.loc ?? null)
@@ -145,6 +150,13 @@ export default function App() {
     }
   }, [])
   const motionPaused = !motionEnabled || reducedMotion
+  const toggleMotion = () => {
+    setMotionEnabled((prev) => {
+      const next = !prev
+      saveWeatherMotion(next)
+      return next
+    })
+  }
   const [tipsOpen, setTipsOpen] = useState(true)
   const [sectionOrder, setSectionOrder] = useState<SectionKey[]>(loadOrder)
   /** 헤더의 지역 버튼을 누를 때마다 올려서 검색창을 연다 */
@@ -189,10 +201,10 @@ export default function App() {
   const [commute, setCommute] = useState<CommutePrefs>(loadCommute)
   const [normal, setNormal] = useState<Normal | null>(null)
   const [warnItems, setWarnItems] = useState<WarnItem[] | null>(null)
-  /** 공유·복사 결과를 잠깐 보여주는 한 줄 */
-  const [toast, setToast] = useState<string | null>(null)
+  /** 공유·복사·삭제 되돌리기 결과를 잠깐 보여주는 한 줄 */
+  const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null)
   /** 기기 공유 창을 못 쓸 때 띄우는 시트 */
-  const [sheet, setSheet] = useState<{ blob: Blob | null; text: string } | null>(null)
+  const [sheet, setSheet] = useState<{ blob: Blob | null; text: string; shareUrl: string } | null>(null)
   const [statsOpen, setStatsOpen] = useState(() => location.hash === '#stats')
   useEffect(() => {
     const onHash = () => setStatsOpen(location.hash === '#stats')
@@ -245,11 +257,11 @@ export default function App() {
           if (!where.isFallback) setCurrentFix({ lat: where.lat, lon: where.lon, label: where.label })
           // 사용자가 "현재 위치"를 눌렀는데 못 가져왔다면 아무 일도 없는 것처럼 보이면 안 된다
           if (where.isFallback && wantPrompt) {
-            setToast(
-              detectInApp()
+            setToast({
+              text: detectInApp()
                 ? '앱 안 브라우저에서는 위치가 막혀 있어요. 기본 브라우저에서 열어주세요'
                 : '내 위치를 가져오지 못했어요. 브라우저의 위치 권한을 확인해주세요',
-            )
+            })
           }
           // 권한이 없고 사용자가 요청한 것도 아니면, 즐겨찾기가 있을 때 그쪽을 우선
           if (where.isFallback && !wantPrompt && favorites.length > 0) {
@@ -272,6 +284,7 @@ export default function App() {
         setKmaNow(obs)
         syncWidgetPlace(where) // 안드로이드 앱이면 홈 화면 위젯도 이 동네로
         loadedId.current = id
+        setFailHint(null)
         setStatus('ready')
         saveLast(id, { loc: where, wx: weather, kmaNow: obs, air: null })
         // 미세먼지는 날씨를 붙잡지 않도록 따로 받는다 (없으면 줄만 안 보인다)
@@ -282,7 +295,15 @@ export default function App() {
         })
       } catch (e) {
         if (seq !== loadSeq.current) return
+        const reason = e instanceof FetchFail ? e.reason : 'other'
         trackEvent('weather_fail', e instanceof FetchFail ? { reason: e.reason, status: e.status ?? 0, recovered: false } : { reason: 'other', recovered: false })
+        setFailHint(
+          navigator.onLine === false
+            ? '인터넷 연결을 확인한 뒤 다시 시도해 주세요.'
+            : reason === 'timeout'
+              ? '날씨 서버 응답이 늦어지고 있어요. 잠시 뒤 다시 눌러주세요.'
+              : '잠시 연결이 불안정해요. 잠시 뒤 다시 시도해 주세요.',
+        )
         setStatus('error')
         // 화면에 이전 지역 날씨가 남아 있으면 선택 칩도 그 지역으로 되돌린다.
         // 칩은 부산인데 기온은 서울이면 사용자는 그것을 부산 날씨로 읽는다.
@@ -328,7 +349,7 @@ export default function App() {
 
   useEffect(() => {
     if (!toast) return
-    const t = window.setTimeout(() => setToast(null), 3800)
+    const t = window.setTimeout(() => setToast(null), toast.undo ? 5000 : 3800)
     return () => window.clearTimeout(t)
   }, [toast])
 
@@ -412,16 +433,32 @@ export default function App() {
   }
 
   function removeFavorite(id: string) {
-    setFavorites((prev) => {
-      const next = prev.filter((f) => f.id !== id)
-      saveFavorites(next)
-      return next
-    })
+    const prevList = favorites
+    const removed = prevList.find((f) => f.id === id)
+    if (!removed) return
+    const prevSelected = selectedId
+    const prevHome = homeId
+    const next = prevList.filter((f) => f.id !== id)
+    setFavorites(next)
+    saveFavorites(next)
     if (selectedId === id) setSelectedId('current')
     if (homeId === id) {
       saveHome('current')
       setHomeId('current')
     }
+    setToast({
+      text: `‘${removed.name}’ 즐겨찾기에서 지웠어요`,
+      undo: () => {
+        setFavorites(prevList)
+        saveFavorites(prevList)
+        if (prevHome === id) {
+          saveHome(id)
+          setHomeId(id)
+        }
+        if (prevSelected === id) setSelectedId(id)
+        setToast(null)
+      },
+    })
   }
 
   function moveFavorite(id: string, dir: -1 | 1) {
@@ -460,15 +497,30 @@ export default function App() {
   // 배경 테마: 기상청 관측(PTY)이 강수를 잡으면 관측 기준으로 (비=61, 눈·진눈깨비=73)
   const effCode = wx ? observedSceneCode(wx.nowCode, kmaNow?.pty) : undefined
   const theme = wx ? themeClass(effCode ?? wx.nowCode, wx.nowIsDay) : 'bg-loading'
+  // iOS·안드로이드 상태바 색을 현재 날씨 하늘 색과 맞춘다
+  useEffect(() => {
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+    if (meta) meta.content = themeMetaColor(theme)
+  }, [theme])
 
-  // 첫 로딩에만 전체 화면 스피너. 지역 전환 등 갱신 중에는 기존 화면을 유지한다.
+  // 첫 로딩에만 스켈레톤 화면. 지역 전환 등 갱신 중에는 기존 화면을 유지한다.
   if (status === 'loading' && (!wx || !loc)) {
     return (
-      <div className={`shell center ${theme}`}>
-        <div className="spinner" aria-hidden />
-        <p className="muted" role="status">
-          위치와 날씨를 확인하고 있어요…
-        </p>
+      <div className={`shell ${theme}`}>
+        <div className="skel-wrap" role="status" aria-label="위치와 날씨를 확인하고 있어요">
+          <div className="skel-bar" />
+          <div className="card skel-hero">
+            <div className="skel-line sm" />
+            <div className="skel-temp" />
+            <div className="skel-line lg" />
+            <div className="skel-grid">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div key={i} className="skel-tile" />
+              ))}
+            </div>
+          </div>
+          <p className="muted skel-caption">위치와 날씨를 확인하고 있어요…</p>
+        </div>
       </div>
     )
   }
@@ -477,6 +529,7 @@ export default function App() {
     return (
       <div className="shell center bg-loading">
         <p>날씨를 불러오지 못했어요.</p>
+        {failHint && <p className="muted small">{failHint}</p>}
         <button type="button" className="retry" onClick={() => selectPlace(selectedId)}>
           다시 시도
         </button>
@@ -535,6 +588,8 @@ export default function App() {
     const r = await shareCompare(
       {
         place: loc.label.replace(' (기본 위치)', ''),
+        lat: loc.lat,
+        lon: loc.lon,
         nowTemp: wx.nowTemp,
         condition: now.label,
         delta: wx.nowTemp - wx.yesterdaySameHour,
@@ -545,7 +600,7 @@ export default function App() {
         tip: buildGlance({ ...glanceArgs, persona: 'default' }).headline,
       },
       // 기기 공유 창을 못 쓰는 환경(앱 안 브라우저 등) — 그림을 화면에 띄운다
-      (blob, text) => setSheet({ blob, text }),
+      (blob, text, shareUrl) => setSheet({ blob, text, shareUrl }),
     )
     if (r === 'shared') trackEvent('share_done')
   }
@@ -848,9 +903,7 @@ export default function App() {
         <div>
           <h1 className="brand">무능한 날씨예측기</h1>
           {/* 감싸는 요소를 고정으로 둬야 안쪽이 버튼과 문구로 교체돼도 읽어준다 */}
-          <span className="top-meta">
-            {visitors !== null && <span className="visitors"><Eye size={13} aria-hidden /> 오늘 {visitors}명 방문</span>}
-          <span aria-live="polite">
+          <span className="top-meta" aria-live="polite">
             {status === 'loading' ? (
               <span className="update-status">갱신 중…</span>
             ) : status === 'error' ? (
@@ -858,7 +911,6 @@ export default function App() {
                 갱신 실패 · 다시 시도
               </button>
             ) : null}
-          </span>
           </span>
         </div>
         <div className="top-right">
@@ -890,6 +942,9 @@ export default function App() {
             feelOffset={feel.offset}
             onResetFeel={() => setFeel(resetFeel())}
             visitors={visitors}
+            motionEnabled={motionEnabled}
+            reducedMotion={reducedMotion}
+            onToggleMotion={toggleMotion}
           />
         </div>
       </header>
@@ -1047,7 +1102,12 @@ export default function App() {
       </footer>
       {toast && (
         <div className="toast" role="status">
-          {toast}
+          <span>{toast.text}</span>
+          {toast.undo && (
+            <button type="button" className="toast-undo" onClick={toast.undo}>
+              되돌리기
+            </button>
+          )}
         </div>
       )}
       {showTop && (
@@ -1067,7 +1127,7 @@ export default function App() {
       )}
       {sheet && (
         <Suspense fallback={null}>
-          <ShareSheet blob={sheet.blob} text={sheet.text} onClose={() => setSheet(null)} />
+          <ShareSheet blob={sheet.blob} text={sheet.text} shareUrl={sheet.shareUrl} onClose={() => setSheet(null)} />
         </Suspense>
       )}
       {statsOpen && (
