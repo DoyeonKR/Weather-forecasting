@@ -4,19 +4,19 @@
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_bg_clear_day"
+    android:background="@drawable/widget_pill_bg_clear_day"
     android:clipToOutline="true"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingStart="14dp"
-    android:paddingTop="8dp"
-    android:paddingEnd="14dp"
-    android:paddingBottom="8dp">
+    android:paddingStart="18dp"
+    android:paddingTop="6dp"
+    android:paddingEnd="18dp"
+    android:paddingBottom="6dp">
 
     <ImageView
         android:id="@+id/wm_icon"
-        android:layout_width="30dp"
-        android:layout_height="30dp"
+        android:layout_width="42dp"
+        android:layout_height="42dp"
         android:layout_marginEnd="10dp"
         android:src="@drawable/ic_w_partly_day" />
 
@@ -42,7 +42,7 @@
                 android:singleLine="true"
                 android:text="13°"
                 android:textColor="#FFFFFFFF"
-                android:textSize="22dp"
+                android:textSize="27dp"
                 android:textStyle="bold" />
 
             <TextView
@@ -59,7 +59,7 @@
                 android:singleLine="true"
                 android:text="+8°"
                 android:textColor="#FFFFD27A"
-                android:textSize="10sp"
+                android:textSize="11sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -72,8 +72,8 @@
 
             <ImageView
                 android:id="@+id/wm_pin"
-                android:layout_width="9dp"
-                android:layout_height="9dp"
+                android:layout_width="11dp"
+                android:layout_height="11dp"
                 android:layout_marginEnd="3dp"
                 android:src="@drawable/ic_w_pin" />
 
@@ -86,8 +86,8 @@
                 android:fontFamily="sans-serif-medium"
                 android:singleLine="true"
                 android:text="장지동"
-                android:textColor="#D9FFFFFF"
-                android:textSize="11.5sp" />
+                android:textColor="#E6FFFFFF"
+                android:textSize="13sp" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>

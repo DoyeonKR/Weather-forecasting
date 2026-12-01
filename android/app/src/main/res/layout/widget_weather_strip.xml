@@ -4,20 +4,20 @@
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_bg_clear_day"
+    android:background="@drawable/widget_pill_bg_clear_day"
     android:clipToOutline="true"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingStart="16dp"
-    android:paddingTop="8dp"
-    android:paddingEnd="16dp"
-    android:paddingBottom="8dp">
+    android:paddingStart="20dp"
+    android:paddingTop="6dp"
+    android:paddingEnd="20dp"
+    android:paddingBottom="6dp">
 
     <!-- 왼쪽: 아이콘 + 기온 + 동네/날씨 -->
     <ImageView
         android:id="@+id/ws_icon"
-        android:layout_width="32dp"
-        android:layout_height="32dp"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
         android:layout_marginEnd="10dp"
         android:src="@drawable/ic_w_partly_day" />
 
@@ -25,14 +25,14 @@
         android:id="@+id/ws_temp"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="9dp"
+        android:layout_marginEnd="10dp"
         android:fontFamily="sans-serif"
         android:includeFontPadding="false"
         android:letterSpacing="-0.05"
         android:singleLine="true"
         android:text="13°"
         android:textColor="#FFFFFFFF"
-        android:textSize="28dp"
+        android:textSize="32dp"
         android:textStyle="bold" />
 
     <LinearLayout
@@ -50,8 +50,8 @@
 
             <ImageView
                 android:id="@+id/ws_pin"
-                android:layout_width="9dp"
-                android:layout_height="9dp"
+                android:layout_width="10dp"
+                android:layout_height="10dp"
                 android:layout_marginEnd="3dp"
                 android:src="@drawable/ic_w_pin" />
 
@@ -65,7 +65,7 @@
                 android:singleLine="true"
                 android:text="장지동"
                 android:textColor="#F2FFFFFF"
-                android:textSize="12sp" />
+                android:textSize="13sp" />
         </LinearLayout>
 
         <TextView
@@ -76,14 +76,14 @@
             android:ellipsize="end"
             android:singleLine="true"
             android:text="대체로 맑음"
-            android:textColor="#B8FFFFFF"
-            android:textSize="11sp" />
+            android:textColor="#C4FFFFFF"
+            android:textSize="12sp" />
     </LinearLayout>
 
     <!-- 세로 구분선 -->
     <ImageView
         android:layout_width="1dp"
-        android:layout_height="28dp"
+        android:layout_height="30dp"
         android:layout_marginEnd="10dp"
         android:background="#26FFFFFF" />
 
@@ -105,7 +105,7 @@
             android:singleLine="true"
             android:text="어제보다 8° 따뜻해요"
             android:textColor="#FFFFD27A"
-            android:textSize="12sp" />
+            android:textSize="13.5sp" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -121,13 +121,13 @@
                 android:ellipsize="end"
                 android:singleLine="true"
                 android:text="16° / 4°"
-                android:textColor="#B8FFFFFF"
-                android:textSize="11sp" />
+                android:textColor="#C4FFFFFF"
+                android:textSize="12sp" />
 
             <ImageView
                 android:id="@+id/ws_drop"
-                android:layout_width="9dp"
-                android:layout_height="9dp"
+                android:layout_width="10dp"
+                android:layout_height="10dp"
                 android:layout_marginStart="7dp"
                 android:layout_marginEnd="2dp"
                 android:src="@drawable/ic_w_drop" />
@@ -139,7 +139,7 @@
                 android:singleLine="true"
                 android:text="8%"
                 android:textColor="#FF9AD0FF"
-                android:textSize="11sp" />
+                android:textSize="12sp" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>

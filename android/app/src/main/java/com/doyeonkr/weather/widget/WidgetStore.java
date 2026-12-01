@@ -121,8 +121,8 @@ public final class WidgetStore {
     static final int WIDE_MIN_W = 220;
     static final int WIDE_TEMP_DP = 54, LONG_TEMP_DP = 44;
     static final int WEEK_TEMP_DP = 38, WEEK_LONG_TEMP_DP = 32;
-    static final int MINI_TEMP_DP = 22, MINI_LONG_TEMP_DP = 19;
-    static final int STRIP_TEMP_DP = 28, STRIP_LONG_TEMP_DP = 24;
+    static final int MINI_TEMP_DP = 27, MINI_LONG_TEMP_DP = 22;
+    static final int STRIP_TEMP_DP = 32, STRIP_LONG_TEMP_DP = 26;
 
     /**
      * 높이 기준(dp) — 이보다 낮으면 글줄을 아래에서부터 숨긴다. 글자 크기 설정(크게)에 맞춰 올린다:
@@ -319,7 +319,7 @@ public final class WidgetStore {
         v.setOnClickPendingIntent(android.R.id.background, pi);
 
         if (!s.ready) {
-            v.setInt(android.R.id.background, "setBackgroundResource", R.drawable.widget_bg_clear_day);
+            v.setInt(android.R.id.background, "setBackgroundResource", R.drawable.widget_pill_bg_clear_day);
             v.setImageViewResource(R.id.wm_icon, R.drawable.ic_w_partly_day);
             v.setTextViewText(R.id.wm_temp, s.hasPlace ? "…" : "날씨");
             v.setTextViewTextSize(R.id.wm_temp, TypedValue.COMPLEX_UNIT_DIP, MINI_LONG_TEMP_DP);
@@ -329,7 +329,7 @@ public final class WidgetStore {
             return v;
         }
 
-        v.setInt(android.R.id.background, "setBackgroundResource", background(s.code, s.day));
+        v.setInt(android.R.id.background, "setBackgroundResource", pillBackground(s.code, s.day));
         v.setImageViewResource(R.id.wm_icon, icon(s.code, s.day));
         String t = Math.round(s.temp) + "°";
         v.setTextViewText(R.id.wm_temp, t);
@@ -350,7 +350,7 @@ public final class WidgetStore {
         v.setOnClickPendingIntent(android.R.id.background, pi);
 
         if (!s.ready) {
-            v.setInt(android.R.id.background, "setBackgroundResource", R.drawable.widget_bg_clear_day);
+            v.setInt(android.R.id.background, "setBackgroundResource", R.drawable.widget_pill_bg_clear_day);
             v.setImageViewResource(R.id.ws_icon, R.drawable.ic_w_partly_day);
             v.setTextViewText(R.id.ws_temp, "");
             v.setViewVisibility(R.id.ws_pin, View.GONE);
@@ -364,7 +364,7 @@ public final class WidgetStore {
             return v;
         }
 
-        v.setInt(android.R.id.background, "setBackgroundResource", background(s.code, s.day));
+        v.setInt(android.R.id.background, "setBackgroundResource", pillBackground(s.code, s.day));
         v.setImageViewResource(R.id.ws_icon, icon(s.code, s.day));
         String t = Math.round(s.temp) + "°";
         v.setTextViewText(R.id.ws_temp, t);
@@ -382,6 +382,18 @@ public final class WidgetStore {
         v.setViewVisibility(R.id.ws_rain, hasRain ? View.VISIBLE : View.GONE);
         v.setTextViewText(R.id.ws_rain, next != null ? next : hasRain ? s.rain + "%" : "");
         return v;
+    }
+
+    /** 2×1·4×1 전용 완전 알약(캡슐) 배경 그라데이션 */
+    static int pillBackground(int code, boolean day) {
+        if (code >= 95) return R.drawable.widget_pill_bg_storm;
+        boolean wet = (code >= 51 && code <= 67) || (code >= 80 && code <= 82);
+        boolean snow = (code >= 71 && code <= 77) || code == 85 || code == 86;
+        if (!day) return code <= 1 ? R.drawable.widget_pill_bg_night : R.drawable.widget_pill_bg_night_cloudy;
+        if (wet) return R.drawable.widget_pill_bg_rain;
+        if (snow) return R.drawable.widget_pill_bg_snow;
+        if (code <= 1) return R.drawable.widget_pill_bg_clear_day;
+        return R.drawable.widget_pill_bg_cloudy_day;
     }
 
     /** "어제보다" 줄 색 — 따뜻하면 노을빛, 추우면 얼음빛, 비슷하면 흰색 */
