@@ -51,4 +51,21 @@ public class WidgetWeekTest {
         assertEquals(0, WidgetWeekDays.decode("").length);
         assertEquals(0, WidgetWeekDays.decode("broken,row").length);
     }
+
+    @Test
+    public void shortPlaceFormatting() {
+        assertEquals("장지동", WidgetWeekDays.shortPlace("수원시 권선구 장지동"));
+        assertEquals("역삼동", WidgetWeekDays.shortPlace("서울특별시 강남구 역삼동"));
+        assertEquals("서울", WidgetWeekDays.shortPlace("서울 (기본 위치)"));
+        assertEquals("우리 동네", WidgetWeekDays.shortPlace("우리 동네"));
+        assertEquals("우리 동네", WidgetWeekDays.shortPlace(""));
+    }
+
+    @Test
+    public void shortDeltaFormatting() {
+        assertEquals("+8°", WidgetWeekDays.shortDelta(8.2));
+        assertEquals("-6°", WidgetWeekDays.shortDelta(-6.3));
+        assertEquals("비슷", WidgetWeekDays.shortDelta(0.3));
+        assertEquals("비슷", WidgetWeekDays.shortDelta(-0.4));
+    }
 }

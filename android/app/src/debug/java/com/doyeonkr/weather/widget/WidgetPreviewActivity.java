@@ -73,13 +73,17 @@ public class WidgetPreviewActivity extends Activity {
         winter.rainAt = Math.min(tm.getTimeInMillis(), System.currentTimeMillis() + 23 * 3_600_000L);
         switch (page) {
             case "week":
+                customRow("간편 2×1 · 오늘 (160×64)", WidgetStore.buildMini(this, today), 160, 64);
+                customRow("한 줄 4×1 · 오늘 (330×64)", WidgetStore.buildStrip(this, today), 330, 64);
+                customRow("한 줄 4×1 · 한겨울 최악 (330×64)", WidgetStore.buildStrip(this, winter), 330, 64);
                 weekRow("맑음 · 4×2 (330×160)", today, 330, 160);
                 weekRow("한겨울 최악 · 4×2 (330×160)", winter, 330, 160);
-                weekRow("비 오는 날 · 4×2 (300×150)", snap("부산광역시 해운대구", 11, 63, true, 13, 9, -3, 90), 300, 150);
                 weekRow("빈 화면", new Snapshot(), 330, 160);
                 break;
             case "a":
-                weekRow("주간 4×2 · 오늘 / 한겨울", today, 330, 160);
+                customRow("간편 2×1 · 오늘 (160×64)", WidgetStore.buildMini(this, today), 160, 64);
+                customRow("한 줄 4×1 · 오늘 (330×64)", WidgetStore.buildStrip(this, today), 330, 64);
+                weekRow("주간 4×2 · 오늘", today, 330, 160);
                 weekRow("주간 4×2 · 한겨울 최악", winter, 330, 160);
                 row("오늘 값 · 160×185 / 240×185", today, 160, 185, today, 240, 185);
                 row("한겨울 최악 · 160×185 / 240×185", winter, 160, 185, winter, 240, 185);
@@ -106,6 +110,10 @@ public class WidgetPreviewActivity extends Activity {
     }
 
     private void weekRow(String title, Snapshot s, int w, int h) {
+        customRow(title, WidgetStore.buildWeek(this, s), w, h);
+    }
+
+    private void customRow(String title, android.widget.RemoteViews rv, int w, int h) {
         TextView t = new TextView(this);
         t.setText(title);
         t.setTextColor(Color.LTGRAY);
@@ -116,7 +124,7 @@ public class WidgetPreviewActivity extends Activity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(w), dp(h));
         lp.setMargins(dp(4), 0, dp(4), 0);
         col.addView(f, lp);
-        f.addView(WidgetStore.buildWeek(this, s).apply(this, f),
+        f.addView(rv.apply(this, f),
             new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     }
 

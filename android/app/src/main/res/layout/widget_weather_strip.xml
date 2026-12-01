@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 홈 화면 4×1 한 줄 날씨 위젯 (와이드 바형): 왼쪽(아이콘·기온·동네·상태) + 오른쪽(어제 비교·최고/최저·비 소식) -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg_clear_day"
+    android:clipToOutline="true"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="16dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="16dp"
+    android:paddingBottom="8dp">
+
+    <!-- 왼쪽: 아이콘 + 기온 + 동네/날씨 -->
+    <ImageView
+        android:id="@+id/ws_icon"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:layout_marginEnd="10dp"
+        android:src="@drawable/ic_w_partly_day" />
+
+    <TextView
+        android:id="@+id/ws_temp"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="9dp"
+        android:fontFamily="sans-serif"
+        android:includeFontPadding="false"
+        android:letterSpacing="-0.05"
+        android:singleLine="true"
+        android:text="13°"
+        android:textColor="#FFFFFFFF"
+        android:textSize="28dp"
+        android:textStyle="bold" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="42"
+        android:orientation="vertical"
+        android:paddingEnd="8dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/ws_pin"
+                android:layout_width="9dp"
+                android:layout_height="9dp"
+                android:layout_marginEnd="3dp"
+                android:src="@drawable/ic_w_pin" />
+
+            <TextView
+                android:id="@+id/ws_place"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:singleLine="true"
+                android:text="장지동"
+                android:textColor="#F2FFFFFF"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/ws_cond"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="1dp"
+            android:ellipsize="end"
+            android:singleLine="true"
+            android:text="대체로 맑음"
+            android:textColor="#B8FFFFFF"
+            android:textSize="11sp" />
+    </LinearLayout>
+
+    <!-- 세로 구분선 -->
+    <ImageView
+        android:layout_width="1dp"
+        android:layout_height="28dp"
+        android:layout_marginEnd="10dp"
+        android:background="#26FFFFFF" />
+
+    <!-- 오른쪽: 어제 비교 + 최고/최저 · 비 소식 -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="58"
+        android:gravity="end"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/ws_compare"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="end"
+            android:singleLine="true"
+            android:text="어제보다 8° 따뜻해요"
+            android:textColor="#FFFFD27A"
+            android:textSize="12sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:gravity="end|center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/ws_hilo"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:text="16° / 4°"
+                android:textColor="#B8FFFFFF"
+                android:textSize="11sp" />
+
+            <ImageView
+                android:id="@+id/ws_drop"
+                android:layout_width="9dp"
+                android:layout_height="9dp"
+                android:layout_marginStart="7dp"
+                android:layout_marginEnd="2dp"
+                android:src="@drawable/ic_w_drop" />
+
+            <TextView
+                android:id="@+id/ws_rain"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:singleLine="true"
+                android:text="8%"
+                android:textColor="#FF9AD0FF"
+                android:textSize="11sp" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

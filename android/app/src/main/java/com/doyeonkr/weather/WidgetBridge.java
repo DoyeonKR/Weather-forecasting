@@ -66,7 +66,9 @@ public class WidgetBridge extends Plugin {
         }
         AppWidgetManager mgr = AppWidgetManager.getInstance(getContext());
         int count = mgr.getAppWidgetIds(new ComponentName(getContext(), WeatherWidget.class)).length
-            + mgr.getAppWidgetIds(new ComponentName(getContext(), com.doyeonkr.weather.widget.WeatherWeekWidget.class)).length;
+            + mgr.getAppWidgetIds(new ComponentName(getContext(), com.doyeonkr.weather.widget.WeatherWeekWidget.class)).length
+            + mgr.getAppWidgetIds(new ComponentName(getContext(), com.doyeonkr.weather.widget.WeatherMiniWidget.class)).length
+            + mgr.getAppWidgetIds(new ComponentName(getContext(), com.doyeonkr.weather.widget.WeatherStripWidget.class)).length;
         r.put("pinSupported", can);
         r.put("count", count);
         call.resolve(r);

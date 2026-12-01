@@ -8,4 +8,8 @@
     <string name="widget_description">지금 기온과 어제 이맘때와의 차이</string>
     <string name="widget_week_name">주간 날씨 (4×2)</string>
     <string name="widget_week_description">지금 날씨·어제 비교와 4일치 예보를 한눈에</string>
+    <string name="widget_mini_name">간편 날씨 (2×1)</string>
+    <string name="widget_mini_description">지금 기온·어제와 차이·동네를 작고 깔끔하게</string>
+    <string name="widget_strip_name">한 줄 날씨 (4×1)</string>
+    <string name="widget_strip_description">지금 날씨·어제 비교·최고/최저·비 소식을 한 줄에</string>
 </resources>

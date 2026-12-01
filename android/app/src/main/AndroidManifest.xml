@@ -81,6 +81,32 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/weather_week_widget_info" />
         </receiver>
+
+        <!-- 홈 화면 2×1 간편 날씨 위젯 -->
+        <receiver
+            android:name=".widget.WeatherMiniWidget"
+            android:exported="true"
+            android:label="@string/widget_mini_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/weather_mini_widget_info" />
+        </receiver>
+
+        <!-- 홈 화면 4×1 한 줄 날씨 위젯 -->
+        <receiver
+            android:name=".widget.WeatherStripWidget"
+            android:exported="true"
+            android:label="@string/widget_strip_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/weather_strip_widget_info" />
+        </receiver>
     </application>
 
     <!-- Permissions -->

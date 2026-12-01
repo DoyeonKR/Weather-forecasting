@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 4×1 한 줄 날씨 위젯 (와이드 바형). 갱신은 WidgetWorker 가 함께 맡는다 -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_strip_description"
+    android:initialLayout="@layout/widget_weather_strip"
+    android:minWidth="250dp"
+    android:minHeight="40dp"
+    android:minResizeWidth="220dp"
+    android:minResizeHeight="40dp"
+    android:previewImage="@mipmap/ic_launcher"
+    android:previewLayout="@layout/widget_weather_strip"
+    android:resizeMode="horizontal"
+    android:targetCellWidth="4"
+    android:targetCellHeight="1"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

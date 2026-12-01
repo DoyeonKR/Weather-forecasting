@@ -95,6 +95,24 @@ public final class WidgetWeekDays {
         return prob >= 20 ? prob + "%" : "";
     }
 
+    /** 2×1·4×1 처럼 좁은 칸용 짧은 동네 이름: "수원시 권선구 장지동" → "장지동", "서울 (기본 위치)" → "서울" */
+    public static String shortPlace(String place) {
+        if (place == null) return "우리 동네";
+        String clean = place.replace(" (기본 위치)", "").trim();
+        if (clean.isEmpty()) return "우리 동네";
+        if ("우리 동네".equals(clean)) return clean;
+        String[] parts = clean.split("\\s+");
+        return parts[parts.length - 1];
+    }
+
+    /** 2×1 기온 옆 미니 어제 비교 칩: "+8°" / "-6°" / "비슷" */
+    public static String shortDelta(double delta) {
+        double d = Math.round(delta * 10) / 10.0;
+        if (Math.abs(d) < 0.5) return "비슷";
+        long n = Math.round(Math.abs(d));
+        return (d > 0 ? "+" : "-") + n + "°";
+    }
+
     /** YYYY-MM-DD → Calendar.SUNDAY(1) ~ SATURDAY(7), 실패 시 0 */
     static int dayOfWeek(String ymd) {
         if (ymd == null || ymd.length() < 10) return 0;
