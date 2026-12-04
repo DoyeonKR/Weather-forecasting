@@ -58,7 +58,7 @@ test('말투를 고르면 값이 확 달라진다, 기본은 그대로', () => {
   const calm = { day: day(), airGrade: 2 }
   assert.equal(buildGlance({ ...calm, persona: 'default' }).headline, buildGlance(calm).headline)
   const rain = { day: day({ precipProbMax: 80, precipSum: 3, code: 61 }), airGrade: 0 }
-  assert.equal(tile(buildGlance({ ...rain, persona: 'community' }), 'umbrella').value, '필수템')
+  assert.equal(tile(buildGlance({ ...rain, persona: 'community' }), 'umbrella').value, '필수템 ㄹㅇ')
   assert.equal(tile(buildGlance({ ...rain, persona: 'community' }), 'air').value, '개꿀')
 })
 
