@@ -2,6 +2,7 @@
 // 날짜·기능별 "사람 수 (건수)"만 보여준다. 개별 기록은 서버가 내보내지 않는다.
 import { useEffect, useMemo, useState } from 'react'
 import { SB_ANON, SB_URL } from '../lib/track'
+import { useBackClose } from '../lib/useBackClose'
 
 interface Row {
   day: string
@@ -24,7 +25,8 @@ const LABEL: Record<string, string> = {
   feel_vote: '체감 답변',
   hourly_scroll: '7일 그래프 넘김',
   commute_set: '출퇴근 설정',
-  weather_fail: '날씨 받기 실패·우회',
+  weather_fail: '날씨 받기 실패',
+  weather_fail_recovered: '날씨 우회해 받음',
   summary_tap: '요약 칸 누름',
   persona_set: '말투 바꿈',
   nudge_shown: '안내 팝업 보임',
@@ -32,12 +34,15 @@ const LABEL: Record<string, string> = {
   nudge_never: '팝업 다시 안 봄',
   nudge_notify: '팝업→알림 켜기',
   install_prompt: '홈 화면 설치',
+  widget_pin: '위젯 추가 누름',
+  apk_download: '앱 받기 누름',
 }
 
 export default function StatsPanel({ onClose }: { onClose: () => void }) {
   const [rows, setRows] = useState<Row[] | null>(null)
   const [error, setError] = useState(false)
   const [days, setDays] = useState(7)
+  useBackClose(true, onClose)
 
   useEffect(() => {
     let alive = true
@@ -73,6 +78,9 @@ export default function StatsPanel({ onClose }: { onClose: () => void }) {
   }, [rows])
 
   const visitPeople = totals.get('visit')?.people ?? 0
+  // 서버 요약 함수를 새로 적용하기 전에는 실패와 우회 성공이 weather_fail 하나로 온다 (supabase/sql/weather_events.sql)
+  const failSplit = names.includes('weather_fail_recovered')
+  const label = (n: string) => (n === 'weather_fail' && !failSplit ? '날씨 받기 실패·우회' : (LABEL[n] ?? n))
 
   return (
     <div className="settings-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
@@ -114,7 +122,7 @@ export default function StatsPanel({ onClose }: { onClose: () => void }) {
                     const t = totals.get(n)!
                     return (
                       <tr key={n}>
-                        <th>{LABEL[n] ?? n}</th>
+                        <th>{label(n)}</th>
                         <td>
                           {t.people} <small>({t.events})</small>
                         </td>

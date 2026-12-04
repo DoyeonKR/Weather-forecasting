@@ -40,13 +40,14 @@ button:disabled { cursor: default; }
 .placebar-toolbar > .chips { order: 0; flex: 1; min-width: 0; }
 .placebar-toolbar > .search-toggle { order: 1; flex: 0 0 auto; }
 .chips { gap: 7px; scrollbar-width: none; padding-block: 2px; }
-.chip { display: inline-flex; align-items: center; justify-content: center; gap: 5px; background: #fff; border: 1px solid #d9d9d6; color: #555; min-height: 38px; font-size: 13px; padding: 8px 12px; box-shadow: none; }
+.chip { display: inline-flex; align-items: center; justify-content: center; gap: 5px; background: #fff; border: 1px solid #d9d9d6; color: #555; min-height: 44px; font-size: 13px; padding: 8px 12px; box-shadow: none; }
+/* 칩은 가로 스크롤 줄(overflow:auto) 안이라 ::after 로 누르는 범위를 못 넓힌다 → 보이는 높이를 44 로 (App.css 탭 타겟 메모) */
+/* 위치를 몰라 서울을 보고 있을 때의 「내 위치 켜기」 — 켜진 칩(검정)과 헷갈리지 않게 테두리만 진하게 */
+.chip.need-loc { background: #fff; border: 1.5px solid #292929; color: #222; font-weight: 700; }
 .chip.on, .night-chip.on, .vs-base-chip { background: #292929; border-color: #292929; color: #fff; box-shadow: none; }
 .chip.ghost { background: transparent; border-color: #d4d4d1; color: #555; }
 .chip-x { color: #666; }
-.star-add, .fallback-note, .fallback-note.compact { background: #ebebe8; color: #444; border: 0; border-radius: 10px; box-shadow: none; }
-.fallback-note { padding: 11px 14px; }
-.fallback-note small, .fallback-note.compact small, .fallback-note svg { color: #626262; }
+.star-add { background: #ebebe8; color: #444; border: 0; border-radius: 10px; box-shadow: none; }
 .search-input { background: #fff; color: #222; border: 1px solid #cececb; min-width: 0; font-size: 16px; box-shadow: none; }
 .search-input::placeholder { color: #707070; }
 .search-btn, .retry, .promo-cta { background: #292929; color: #fff; border: 1px solid #292929; box-shadow: none; }
@@ -318,7 +319,7 @@ button:disabled { cursor: default; }
   .brief-title { font-size: 14px; }
   .brief-sub { font-size: 11px; }
   .brief-ctrl { right: 6px; bottom: 6px; }
-  .brief-ctrl button { width: 28px; }
+  .brief-ctrl button { width: 32px; }
   .brief-count { min-width: 22px; }
 }
 @media (max-width: 359px) {
@@ -421,3 +422,10 @@ button:disabled { cursor: default; }
   margin: 0;
   color: #c2531f;
 }
+
+/* 누르는 범위 44px (2026-12-04 실측: elementFromPoint 로 잰 값이 브리핑 ‹ › 28 너비, 날씨 카드 위 버튼 36 높이였다).
+   보이는 크기는 그대로 두고 ::after 로 넓힌다. 옆 버튼과 겹치지 않게 가로는 조금만. */
+.brief-ctrl button::after { inset: -8px -6px; }
+.hero-actions .hero-updated::after { inset: -7px -2px; }
+/* 아이콘만 있는 배경 효과 버튼은 가로도 좁다(32) → 보이는 폭을 조금 키운다 */
+.hero-actions .weather-motion-toggle { min-width: 42px; justify-content: center; }

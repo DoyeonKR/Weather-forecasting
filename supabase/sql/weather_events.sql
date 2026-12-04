@@ -90,3 +90,32 @@ alter table public.weather_events add constraint weather_events_name_check check
   'summary_tap', 'persona_set', 'nudge_shown', 'nudge_go', 'nudge_never', 'nudge_notify', 'install_prompt',
   'widget_pin', 'apk_download'
 ));
+
+-- 날씨 받기 실패를 둘로 나눠 세기 (v1.0.120, 적용 필요 — Supabase SQL 편집기에서 아래 함수를 실행)
+-- 예전 요약은 weather_fail 하나에 "다른 길로 받아 성공(recovered=true)"과 "끝내 실패"가 섞여 있어
+-- 사용자가 실제로 실패 화면을 본 비율을 알 수 없었다. 새 이벤트 이름이 아니라 요약에서만 나눈다
+-- (이름 목록 CHECK 는 그대로). 돌려주는 열 모양이 같아 create or replace 로 바로 바뀐다.
+-- 원복: 위 v1.0.64 의 weather_events_summary 정의를 다시 실행하면 예전처럼 하나로 센다.
+create or replace function public.weather_events_summary(p_days integer default 14)
+returns table (day date, name text, events bigint, people bigint)
+language sql
+security definer
+set search_path = public, pg_temp
+as $$
+  with since as (select (now() at time zone 'Asia/Seoul')::date - greatest(1, least(coalesce(p_days, 14), 60)) + 1 as d)
+  select (e.created_at at time zone 'Asia/Seoul')::date as day,
+         case when e.name = 'weather_fail' and coalesce(e.props->>'recovered', '') = 'true' then 'weather_fail_recovered' else e.name end as name,
+         count(*) as events, count(distinct e.session_id) as people
+    from public.weather_events e, since
+   where (e.created_at at time zone 'Asia/Seoul')::date >= since.d
+   group by 1, 2
+  union all
+  select (v.at at time zone 'Asia/Seoul')::date as day, 'visit' as name, count(*) as events, count(distinct v.session_id) as people
+    from public.weather_page_views v, since
+   where (v.at at time zone 'Asia/Seoul')::date >= since.d
+   group by 1
+  order by 1 desc, 4 desc
+$$;
+
+revoke all on function public.weather_events_summary(integer) from public;
+grant execute on function public.weather_events_summary(integer) to anon;

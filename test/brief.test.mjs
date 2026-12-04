@@ -30,7 +30,7 @@ const byId = (cards) => Object.fromEntries(cards.map((c) => [c.id, c]))
 
 test('밤: 지금 비교·내일 낮·지난 일몰(과거형)·내일 일출', () => {
   const c = byId(buildBriefs(wx(), at('2026-10-26T22:15'), 0))
-  assert.equal(c.now.title, '어제보다 1.2° 쌀쌀해요')
+  assert.equal(c.now.title, '어제보다 1.2° 추워요')
   assert.equal(c.now.image, 'cooler')
   assert.match(c.now.sub, /지금 14\.0° · 어제 이맘때 15\.2°/)
   assert.equal(c.tomorrow.title, '내일 낮은 3.4° 쌀쌀해요')

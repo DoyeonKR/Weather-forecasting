@@ -1,6 +1,7 @@
 // 첫 화면 "한눈에" 판정 — 날씨 앱을 여는 세 가지 질문(우산? 옷? 마스크?)에 바로 답한다.
 // 순수 함수(테스트 가능). 옷차림 온도 구간은 실용 팁(funTips 의 clothingTip)과 같게 맞춘다.
 import { isSnowCode, round1, type DayStats } from './compare'
+import { fmtWind } from './units'
 import { personaAir, personaScript, personaUmbrella, type ScriptKind, type UmbrellaState } from './personaCopy'
 import type { Persona } from '../../supabase/functions/_shared/persona.ts'
 
@@ -130,7 +131,7 @@ export function buildGlance(opts: {
     when,
     clothes,
     prob: prob ?? 0,
-    wind: Math.round(day.windMax ?? day.gustMax ?? 0),
+    wind: fmtWind(day.windMax ?? day.gustMax ?? 0),
     tmax: Math.round(day.tmax),
     tmin: Math.round(day.tmin),
     gap: Math.round(gap),

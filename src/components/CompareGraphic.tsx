@@ -1,7 +1,8 @@
 // 오늘 vs 어제 그래픽 비교 — 텍스트 대신 시각 요소로
 import type { DayStats } from '../lib/compare'
 import { round1 } from '../lib/compare'
-import { ArrowRight } from '@phosphor-icons/react'
+import { fmtWind } from '../lib/units'
+import { ArrowRight } from '../icons'
 import { TrendMark } from './WeatherArtwork'
 import DeltaPill from './DeltaPill'
 
@@ -142,7 +143,7 @@ export function WindCompare({ today, yesterday }: { today: DayStats; yesterday: 
   const t = today.windMax
   const y = yesterday.windMax
   const max = Math.max(t ?? 0, y ?? 0, 10)
-  const gust = (s: DayStats) => (s.gustMax != null ? ` · 돌풍 ${Math.round(s.gustMax)}` : '')
+  const gust = (s: DayStats) => (s.gustMax != null ? ` · 돌풍 ${fmtWind(s.gustMax)}` : '')
   return (
     <div className="precip-wrap precip-wrap--wind">
       <ComparisonLegend kind="wind" />
@@ -152,7 +153,7 @@ export function WindCompare({ today, yesterday }: { today: DayStats; yesterday: 
           {t != null && t > 0 && <div className="precip-bar wind today" style={{ width: `${(t / max) * 100}%` }} />}
         </div>
         <span className="precip-val">
-          {t == null ? '자료 없음' : `${Math.round(t)}km/h${gust(today)}`}
+          {t == null ? '자료 없음' : `${fmtWind(t)}${gust(today)}`}
         </span>
       </div>
       <div className="precip-row">
@@ -161,7 +162,7 @@ export function WindCompare({ today, yesterday }: { today: DayStats; yesterday: 
           {y != null && y > 0 && <div className="precip-bar wind yesterday" style={{ width: `${(y / max) * 100}%` }} />}
         </div>
         <span className="precip-val">
-          {y == null ? '자료 없음' : `${Math.round(y)}km/h${gust(yesterday)}`}
+          {y == null ? '자료 없음' : `${fmtWind(y)}${gust(yesterday)}`}
         </span>
       </div>
     </div>

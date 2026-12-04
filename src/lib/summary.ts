@@ -1,6 +1,6 @@
 // 메인 카드의 요약 8칸 — 아래 섹션을 한 칸씩 대표한다. 누르면 그 섹션으로 내려간다.
 // 칸은 좁으니 값은 다섯 글자 안팎으로. 순수 함수(테스트 가능).
-import { isSnowCode, round1, type DayStats } from './compare'
+import { isSnowCode, round1, warmerText, type DayStats } from './compare'
 import { localNow } from './brief'
 import { weekImpact, type ImpactTone } from './impact'
 import type { Glance } from './glance'
@@ -23,7 +23,7 @@ const pick = (g: Glance, key: 'umbrella' | 'outfit' | 'air') => g.tiles.find((t)
 function compareTile(delta: number): Pick<SummaryTile, 'value' | 'tone'> {
   const d = round1(delta)
   if (Math.abs(d) < 0.5) return { value: '비슷해요', tone: 'ok' }
-  return { value: `${Math.round(Math.abs(d))}° ${d > 0 ? '따뜻해요' : '추워요'}`, tone: d > 0 ? 'warm' : 'cold' }
+  return { value: warmerText(d), tone: d > 0 ? 'warm' : 'cold' }
 }
 
 /** 내일: 낮 최고. 비·눈이면 파랑 */

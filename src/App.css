@@ -2967,35 +2967,6 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* 위치 권한이 없어 기본 위치(서울)로 보고 있을 때의 안내 */
-.fallback-note {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 52px;
-  padding: 10px 14px;
-  border: 1px dashed color-mix(in srgb, var(--accent) 60%, transparent);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--accent) 10%, transparent);
-  color: var(--text);
-  font: inherit;
-  font-size: 14px;
-  text-align: left;
-  cursor: pointer;
-}
-
-.fallback-note svg {
-  flex: 0 0 auto;
-  color: var(--accent);
-}
-
-.fallback-note small {
-  display: block;
-  margin-top: 1px;
-  color: var(--sub);
-  font-size: 12px;
-}
-
 /* 맨 위로 */
 .to-top {
   position: fixed;
@@ -3924,6 +3895,21 @@ summary:active {
   }
 }
 
+/* 아래로 읽는 동안에는 띠를 위로 치운다 — 그래프·주간 목록 위를 덮지 않게 (BriefBanner) */
+.brief-bar {
+  transition: transform 0.25s ease;
+}
+
+.brief-bar.away {
+  transform: translateY(calc(-100% - 8px));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brief-bar {
+    transition: none;
+  }
+}
+
 /* 레이더 크게 보기 중에는 띠를 감춘다 (전체 화면 지도 위에 남지 않게) */
 .radar-fs .brief-bar {
   display: none;
@@ -4394,21 +4380,6 @@ summary:active {
     font-size: 14px;
     letter-spacing: -0.04em;
   }
-}
-
-/* 서울 기준 안내: 한 번 본 뒤에는 한 줄로 */
-.fallback-note.compact {
-  min-height: 0;
-  padding: 6px 12px;
-  border-style: solid;
-  border-color: rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.04);
-  font-size: 13px;
-}
-
-.fallback-note.compact small {
-  display: inline;
-  margin: 0 0 0 6px;
 }
 
 /* ── 메인 아래 카드: 결론 머리 + 펼친 내용 (v1.0.79) ─────────────

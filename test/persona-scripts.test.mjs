@@ -18,7 +18,7 @@ const { SCRIPTS, personaScript } = load('src/lib/personaCopy.ts')
 const { voice } = load('src/lib/voice.ts')
 const { buildGlance } = load('src/lib/glance.ts')
 
-const VARS = { when: '오늘', clothes: '니트·자켓', prob: 80, wind: 30, tmax: 14, tmin: 4, gap: 10, uv: 9 }
+const VARS = { when: '오늘', clothes: '니트·자켓', prob: 80, wind: '8.3m/s', tmax: 14, tmin: 4, gap: 10, uv: 9 }
 const day = (o = {}) => ({ tmax: 14, tmin: 6, precipSum: 0, precipProbMax: 10, code: 1, ...o })
 const KINDS = ['snow', 'rain', 'hot', 'cold', 'air', 'wind', 'maybe', 'gap', 'uv', 'warm', 'mild', 'cool', 'freezing']
 

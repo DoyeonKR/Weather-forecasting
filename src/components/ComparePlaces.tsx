@@ -3,7 +3,7 @@ import { useRef, useState } from 'react'
 import { fetchWeather, type WeatherData } from '../lib/weather'
 import { searchPlaces, type Place } from '../lib/places'
 import { codeLabel, round1 } from '../lib/compare'
-import { MapPin } from '@phosphor-icons/react'
+import { MapPin } from '../icons'
 import WeatherArtwork from './WeatherArtwork'
 
 interface Props {

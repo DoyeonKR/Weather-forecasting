@@ -1,6 +1,7 @@
 // 접속 시 1회 노출되는 날씨 연동 추천 레이어 (쿠팡 파트너스)
 import { useEffect, useRef, useState } from 'react'
 import { PARTNERS_NOTICE, type PartnerItem } from '../lib/partners'
+import { useBackClose } from '../lib/useBackClose'
 
 const SEEN_KEY = 'eojeboda:promo-seen'
 
@@ -10,6 +11,7 @@ interface Props {
 
 export default function PromoLayer({ picks }: Props) {
   const [open, setOpen] = useState(false)
+  useBackClose(open, () => setOpen(false))
   const cardRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {

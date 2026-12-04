@@ -3,9 +3,10 @@
 // 타임라인 슬라이더: 기본은 현재, 드래그로 과거~미래 탐색.
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
-import { ArrowsIn, ArrowsOut, CloudRain, Crosshair, Pause, Play, Sun } from '@phosphor-icons/react'
+import { ArrowsIn, ArrowsOut, CloudRain, Crosshair, Pause, Play, Sun } from '../icons'
 import 'leaflet/dist/leaflet.css'
 import { fetchRainSummary, type RainSummary } from '../lib/rainSoon'
+import { useBackClose } from '../lib/useBackClose'
 import { mapleForecastOverlays } from '../lib/kmaMaple'
 import { KMA_BOX_M, inKorea, kmaBox, kmaFrameTimes, kmaFrameUrl } from '../lib/kmaRadar'
 
@@ -261,6 +262,7 @@ export default function RadarMap({ lat, lon, tempC, observedRaining = null }: Pr
   const [gestureHint, setGestureHint] = useState(false)
   /** 화면을 가득 채워 보기 — 한 손가락으로도 지도를 움직일 수 있다 */
   const [expanded, setExpanded] = useState(false)
+  useBackClose(expanded, () => setExpanded(false))
   const [reloadKey, setReloadKey] = useState(0)
   const [rain, setRain] = useState<RainSummary | null>(null)
   /** 지금 볼 첫 프레임을 받는 중 */

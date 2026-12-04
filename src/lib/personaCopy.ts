@@ -39,7 +39,7 @@ export const SCRIPTS: Record<Loud, Record<ScriptKind, string[]>> = {
       '먼지 구덩이니까 창문 닫고, 나갈 땐 마스크 꼭 써라 이 화상아!',
     ],
     wind: [
-      '바람이 {wind}km/h로 분다 이놈아! 날아가기 싫으면 바람막이 입고 나가라!',
+      '바람이 {wind}로 분다 이놈아! 날아가기 싫으면 바람막이 입고 나가라!',
       '바람이 아주 사납다! 머리 다 망가지고 감기 걸리기 전에 바람막이 걸쳐라 이 화상아!',
       '칼바람 분다 이 육시랄 놈아! 얇게 입지 말고 바람막이 하나 챙겨라!',
     ],
@@ -104,7 +104,7 @@ export const SCRIPTS: Record<Loud, Record<ScriptKind, string[]>> = {
       '야 밖에 뿌옇다. 운동은 실내에서 하고 마스크 쓰자',
     ],
     wind: [
-      '{when} 바람 장난 아니다, {wind}km/h다. 바람막이 하나 입고 나가라',
+      '{when} 바람 장난 아니다, {wind}다. 바람막이 하나 입고 나가라',
       '바람 세게 분다. 머리 세팅은 포기하고 바람막이나 챙겨라',
       '체감이 훨씬 춥다, 바람 때문에. 얇게 나가지 말고 바람막이 입어라',
     ],
@@ -169,7 +169,7 @@ export const SCRIPTS: Record<Loud, Record<ScriptKind, string[]>> = {
       '하늘 뿌연 거 필터 아님 ㄹㅇ 미세먼지니까 마스크 필수템 ㅇㅈ?',
     ],
     wind: [
-      '{when} 바람 {wind}km/h 실화냐 ㄷㄷ 앞머리 포기하고 바람막이 입고 나가셈',
+      '{when} 바람 {wind} 실화냐 ㄷㄷ 앞머리 포기하고 바람막이 입고 나가셈',
       '바람 때문에 체감 너프 먹음 ㅋㅋ 얇게 입으면 후회하니까 바람막이 ㄱㄱ',
       '오늘 우산 뒤집히는 날임 ㄹㅇ 바람 세니까 바람막이가 국룰',
     ],
@@ -212,7 +212,8 @@ export interface ScriptVars {
   when: string
   clothes: string
   prob: number
-  wind: number
+  /** 이미 단위까지 붙인 글자 ("8.3m/s") */
+  wind: string
   tmax: number
   tmin: number
   gap: number

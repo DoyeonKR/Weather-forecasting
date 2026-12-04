@@ -1,6 +1,6 @@
 // 메인·비교 카드에 붙는 작은 조각들 — 미세먼지 줄, 체감 질문, 출퇴근 비교, 평년 비교, 특보 배너
 import { useEffect, useState } from 'react'
-import { ArrowRight, DeviceMobile, PersonSimpleWalk, Sun, SunHorizon, Warning, X } from '@phosphor-icons/react'
+import { ArrowRight, DeviceMobile, PersonSimpleWalk, Sun, SunHorizon, Warning, X } from '../icons'
 import DeltaPill from './DeltaPill'
 import { detectInApp, openInBrowser } from '../lib/inapp'
 import { uvLabel } from '../lib/uv'

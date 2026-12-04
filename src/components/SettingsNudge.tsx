@@ -1,14 +1,16 @@
-// 설정 안내 팝업 — 앱에 들어올 때마다 한 번 띄워 설정에 있는 기능을 알린다.
-// "다시 보지 않기"를 누른 기기에서는 더 띄우지 않는다.
+// 설정 안내 팝업 — 설정에 있는 기능을 알린다. 두 번째 방문부터 일주일에 한 번, 모두 세 번까지 (lib/nudgeSchedule).
+// "다시 보지 않기"를 눌렀거나 팝업에서 설정으로 갔거나 알림을 켠 기기에서는 더 띄우지 않는다.
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Bell, ChatCircleText, DeviceMobile, GearSix, House, MapPin, SlidersHorizontal, X } from '@phosphor-icons/react'
+import { Bell, ChatCircleText, DeviceMobile, GearSix, House, MapPin, SlidersHorizontal, X } from '../icons'
 import { isNativeApp } from '../lib/nativeWidget'
 import { trackEvent } from '../lib/track'
+import { useBackClose } from '../lib/useBackClose'
 import { enableNotify, getNotifyState, type NotifyState } from '../lib/push'
 import { FALLBACK_NOTIFY_PLACE, notifyPlaceName, type NotifyPlace } from '../lib/notifyPlace'
 import { installHint, promptInstall, type InstallHint } from '../lib/install'
 import { appNotifyEnable, appNotifyInfo, canAppNotify } from '../lib/appNotify'
+import { decideNudge, parseLog, type NudgeLog } from '../lib/nudgeSchedule'
 
 /** 설정 화면과 같은 저장값 (Settings.tsx 의 NIGHT_KEY·MORNING_KEY) */
 function savedTime(key: string, fallback: string): string {
@@ -35,19 +37,33 @@ const FEATURES = [
   { Icon: SlidersHorizontal, title: '내 맞춤 설정', desc: '출퇴근 시간, 체감 보정, 배경 효과' },
 ]
 
+const LOG_KEY = 'eojeboda.settingsNudge.log'
+
+function readLog(): NudgeLog {
+  return parseLog(localStorage.getItem(LOG_KEY), localStorage.getItem(VISITS_KEY))
+}
+
 function shouldShow(): boolean {
   try {
     if (localStorage.getItem(NEVER_KEY) === '1') return false
     if (sessionStorage.getItem(SESSION_KEY) === '1') return false
     sessionStorage.setItem(SESSION_KEY, '1')
-    // 첫 방문에는 날씨를 바로 보게 하고, 두 번째 방문부터 설정을 안내한다
-    const visits = (Number(localStorage.getItem(VISITS_KEY)) || 0) + 1
-    localStorage.setItem(VISITS_KEY, String(visits))
-    if (visits < 2) return false
-    return true
+    // 두 번째 방문부터, 일주일에 한 번까지, 모두 세 번까지 (lib/nudgeSchedule)
+    const { show, next } = decideNudge(readLog(), Date.now())
+    localStorage.setItem(LOG_KEY, JSON.stringify(next))
+    return show
   } catch {
     // 저장소가 막혀 있으면 "다시 보지 않기"를 지킬 수 없다 → 띄우지 않는다
     return false
+  }
+}
+
+/** 팝업에서 설정으로 갔거나 알림을 켰다 → 기능을 알았으니 다시 띄우지 않는다 */
+function markActed() {
+  try {
+    localStorage.setItem(LOG_KEY, JSON.stringify({ ...readLog(), acted: true }))
+  } catch {
+    // 저장이 막혀 있으면 횟수 제한(세 번)이 대신 멈춘다
   }
 }
 
@@ -66,6 +82,7 @@ export default function SettingsNudge({
   onNotifyChange: () => void
 }) {
   const [open, setOpen] = useState(shouldShow)
+  useBackClose(open, () => setOpen(false))
   // 바로 할 수 있는 한 가지: 알림 켜기(꺼져 있으면) · 홈 화면 설치(안 했으면)
   const [notify, setNotify] = useState<NotifyState | 'loading'>('loading')
   const [install] = useState<InstallHint>(installHint)
@@ -165,6 +182,7 @@ export default function SettingsNudge({
                 trackEvent('nudge_notify', { result: r })
                 if (r === 'ok') {
                   trackEvent('notify_on', { source: 'popup' })
+                  markActed()
                   setNotify('on')
                   onNotifyChange()
                   setResult('알림을 켰어요! 아침·밤 브리핑과 비·미세먼지·폭염 알림이 와요.')
@@ -206,6 +224,7 @@ export default function SettingsNudge({
                 trackEvent('nudge_notify', { result: r, via: 'app' })
                 if (r === 'on') {
                   trackEvent('notify_on', { source: 'popup-app' })
+                  markActed()
                   setAppOn(true)
                   onNotifyChange()
                   setResult('알림을 켰어요! 아침엔 오늘 브리핑, 밤엔 내일 출근 준비가 와요. 설정에서 시간을 바꿀 수 있어요.')
@@ -248,6 +267,7 @@ export default function SettingsNudge({
           className={notify === 'off' || appQuick ? 'nudge-secondary' : 'nudge-go'}
           onClick={() => {
             trackEvent('nudge_go')
+            markActed()
             setOpen(false)
             onOpenSettings()
           }}

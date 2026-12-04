@@ -2,7 +2,7 @@
 // 시간·온도는 받은 데이터에서만 만든다. 값이 없으면 그 카드는 건너뛴다(지어내지 않는다).
 // 시각은 모두 "선택한 지역의 현지 시각"이다: Open-Meteo 의 일출·일몰은 현지 시각 문자열
 // ('YYYY-MM-DDTHH:MM')이고, 지금 현지 시각은 utc_offset_seconds 로 만든다.
-import { isSnowCode, type DayStats } from './compare'
+import { isSnowCode, warmerText, type DayStats } from './compare'
 import { say, type Persona, type PersonaLine } from '../../supabase/functions/_shared/persona.ts'
 import type { WeatherData } from './weather'
 
@@ -98,7 +98,7 @@ export function buildBriefs(wx: Input, nowMs: number, deviceOffsetSec: number): 
         : {
             id: 'now',
             image: d > 0 ? 'warmer' : 'cooler',
-            title: `어제보다 ${deg(d)} ${d > 0 ? '따뜻해요' : '쌀쌀해요'}`,
+            title: `어제보다 ${warmerText(d)}`,
             sub,
           },
     )

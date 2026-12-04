@@ -14,10 +14,10 @@ const built = esbuild.buildSync({
   format: 'cjs',
   platform: 'node',
   write: false,
-  external: ['@phosphor-icons/react', 'react'],
+  external: ['react'],
 })
 const mod = { exports: {} }
-new Function('module', 'exports', 'require', built.outputFiles[0].text)(mod, mod.exports, () => ({}))
+new Function('module', 'exports', 'require', built.outputFiles[0].text)(mod, mod.exports, require)
 const { iconTone } = mod.exports
 
 test('맑음: 낮은 해, 밤은 달', () => {

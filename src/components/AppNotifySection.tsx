@@ -1,7 +1,7 @@
 // 설정 > 날씨 알림 — 안드로이드 앱(APK) 안에서만. 웹뷰는 웹 푸시를 못 받아서 앱이 직접 알림을 만든다 (lib/appNotify).
 // 웹(브라우저)에서는 Settings 의 웹 푸시 칸이 그대로 쓰인다. 같은 클래스 이름을 써서 모양은 같다.
 import { useEffect, useRef, useState } from 'react'
-import { Leaf, Moon, Sun, ThermometerHot, Umbrella } from '@phosphor-icons/react'
+import { Leaf, Moon, Sun, ThermometerHot, Umbrella } from '../icons'
 import {
   appNotifyDisable,
   appNotifyEnable,

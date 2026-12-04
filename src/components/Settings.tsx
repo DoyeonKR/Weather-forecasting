@@ -1,7 +1,7 @@
 // 설정 패널 — 알림·지역·상세 순서·모노크롬 화면 안내
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowDown, ArrowUp, Bell, ChatCircleText, Clock, DeviceMobile, GearSix, House, Leaf, MapPin, Moon, Palette, PuzzlePiece, ShareFat, Star, Sun, ThermometerHot, TShirt, Umbrella, X } from '@phosphor-icons/react'
+import { ArrowDown, ArrowUp, Bell, ChatCircleText, Clock, DeviceMobile, GearSix, House, Leaf, MapPin, Moon, Palette, PuzzlePiece, ShareFat, Star, Sun, ThermometerHot, TShirt, Umbrella, X } from '../icons'
 import { installHint, onInstallChange, promptInstall, type InstallHint } from '../lib/install'
 import { detectInApp, openInBrowser } from '../lib/inapp'
 import { APK_URL, isNativeApp, pinWidget, showApkDownload, widgetInfo } from '../lib/nativeWidget'
@@ -26,6 +26,7 @@ import { DETAIL_KEYS, moveDetailSection } from '../lib/journal'
 import type { CommutePrefs } from '../lib/commute'
 import { feelLabel } from '../lib/feel'
 import { trackEvent } from '../lib/track'
+import { useBackClose } from '../lib/useBackClose'
 
 const AM_HOURS = [6, 7, 8, 9, 10]
 const PM_HOURS = [16, 17, 18, 19, 20, 21]
@@ -206,6 +207,10 @@ export default function Settings({
   // 진행 중에는 어떤 경로로도 닫지 않는다. 닫히면 결과 안내가 버려진다.
   const busyRef = useRef(false)
   busyRef.current = busy
+  // 안드로이드 뒤로가기: 앱을 닫지 말고 설정만 닫는다 (저장 중이면 닫지 않는다 — Escape 와 같다)
+  useBackClose(open, () => {
+    if (!busyRef.current) setOpen(false)
+  })
 
   // 열리면 패널로 포커스를 옮기고, Escape 로 닫는다. 닫으면 원래 버튼으로 복귀.
   useEffect(() => {
@@ -398,23 +403,6 @@ export default function Settings({
               </div>
             )}
 
-            {showApkDownload() && (
-              <div className="settings-sec">
-                <h3 className="settings-sec-title"><House size={19} weight="duotone" aria-hidden /> 홈 화면 위젯 (안드로이드 앱)</h3>
-                <p className="muted small notify-desc">
-                  앱을 설치하면 홈 화면에 지금 기온과 어제 이맘때와의 차이를 띄워 둘 수 있어요. 받은 파일을 열고
-                  「출처를 알 수 없는 앱」을 허용하면 설치돼요.
-                </p>
-                <a
-                  className="order-reset test-push"
-                  href={APK_URL}
-                  onClick={() => trackEvent('apk_download', { from: 'settings' })}
-                >
-                  안드로이드 앱 받기
-                </a>
-              </div>
-            )}
-
             <div className="settings-sec">
               <h3 className="settings-sec-title"><Bell size={19} weight="duotone" aria-hidden /> 날씨 알림</h3>
               {/* 앱(APK) 안: 웹뷰는 웹 푸시를 못 받는다 → 앱이 직접 알림 (AppNotifySection). 웹: 웹 푸시 */}
@@ -425,18 +413,15 @@ export default function Settings({
               <div className="notify-row">
                 <div>
                   <p className="muted small notify-desc">
-                    아침엔 오늘 날씨 브리핑, 밤엔 내일이 오늘과 크게 다를 때 출근 준비물을
-                    알려드려요. 시간은 아래에서 선택하세요.
-                    {` 알림은 기본 지역(${notifyPlaceName(notifyPlace)}) 기준이에요${notify === 'on' ? ' — 기본 지역을 바꾸면 알림도 따라가요' : ''}.`}
-                    {notifyPlace ? '' : ' 위치를 허용하거나 아래에서 기본 지역을 정하면 내 동네로 바뀌어요.'}
+                    아침엔 오늘 브리핑, 밤엔 내일 준비물을 알려드려요.
+                    {` 기준 지역: ${notifyPlaceName(notifyPlace)}.`}
+                    {notifyPlace ? '' : ' 기본 지역을 정하면 내 동네로 바뀌어요.'}
                     {/* 앱 안 브라우저에서는 "지원 안 됨"보다 "어디서 열면 되는지"가 필요하다 */}
                     {inApp && (notify === 'unsupported' || notify === 'needs-install')
                       ? ` ${inApp.name} 안에서는 알림을 받을 수 없어요. 기본 브라우저(크롬·사파리)에서 열어주세요.`
                       : ''}
                     {!inApp && notify === 'unsupported' ? ' 이 브라우저에서는 지원되지 않아요.' : ''}
-                    {notify === 'blocked'
-                      ? ' 브라우저에서 이 사이트의 알림을 차단해 뒀어요. 주소창 옆 자물쇠에서 알림을 허용으로 바꿔주세요.'
-                      : ''}
+                    {notify === 'blocked' ? ' 지금은 브라우저가 알림을 막고 있어요 — 주소창 옆 자물쇠에서 허용해 주세요.' : ''}
                     {!inApp && notify === 'needs-install'
                       ? ' 아이폰은 공유 버튼에서 홈 화면에 추가한 뒤 알림을 켤 수 있어요.'
                       : ''}
@@ -598,6 +583,24 @@ export default function Settings({
                 <p className="muted small notify-desc">앱 화면과 알림 전체가 이 말투로 바뀌어요.{persona === 'grandma' ? ' 거친 말이 섞여 있어요.' : ''}</p>
               </div>
             </div>
+
+            {/* 웹에서는 알림·말투를 먼저 보이고 앱 받기는 설치 안내 옆으로 (예전엔 설정 맨 위였다) */}
+            {showApkDownload() && (
+              <div className="settings-sec">
+                <h3 className="settings-sec-title"><House size={19} weight="duotone" aria-hidden /> 홈 화면 위젯 (안드로이드 앱)</h3>
+                <p className="muted small notify-desc">
+                  앱을 설치하면 홈 화면에 지금 기온과 어제 이맘때와의 차이를 띄워 둘 수 있어요. 받은 파일을 열고
+                  「출처를 알 수 없는 앱」을 허용하면 설치돼요.
+                </p>
+                <a
+                  className="order-reset test-push"
+                  href={APK_URL}
+                  onClick={() => trackEvent('apk_download', { from: 'settings' })}
+                >
+                  안드로이드 앱 받기
+                </a>
+              </div>
+            )}
 
             {install !== 'installed' && install !== 'none' && (
               <div className="settings-sec install-sec">

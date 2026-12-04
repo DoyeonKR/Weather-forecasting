@@ -2,7 +2,7 @@
 // 한 화면에는 15시간쯤 보이고, 좌우로 밀면 뒷날이 이어진다.
 // 예보는 코랄 실선, 하루 전은 슬레이트 점선. 높은 구간은 빨강, 낮은 구간은 파랑.
 import { useEffect, useId, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
-import { CaretRight } from '@phosphor-icons/react'
+import { CaretRight } from '../icons'
 import { codeLabel } from '../lib/compare'
 import type { WeatherData } from '../lib/weather'
 import { iconTone, weatherIcon } from '../lib/weatherIcon'

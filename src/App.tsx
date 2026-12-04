@@ -10,7 +10,6 @@ import {
   CaretDown,
   CloudFog,
   CloudSun,
-  Crosshair,
   Drop,
   Hoodie,
   Leaf,
@@ -30,7 +29,7 @@ import {
   ChatCircleDots,
   EnvelopeSimple,
   Eye,
-} from '@phosphor-icons/react'
+} from './icons'
 import { locate, type Located } from './lib/geo'
 import { iconTone, weatherIcon, type UiIcon } from './lib/weatherIcon'
 import { loadLast, saveLast } from './lib/lastWeather'
@@ -47,6 +46,8 @@ import type { Persona } from '../supabase/functions/_shared/persona.ts'
 import { buildSummary, type SummaryTarget } from './lib/summary'
 import { buildWeatherScene, loadWeatherMotion, observedSceneCode, saveWeatherMotion } from './lib/weatherScene'
 import { sunImpact, type Impact } from './lib/impact'
+import { fmtWind } from './lib/units'
+import { addPlace, movePlace, reorderPlaces } from './lib/favoriteList'
 import { detectInApp } from './lib/inapp'
 import { APK_URL, showApkDownload, syncWidgetPlace } from './lib/nativeWidget'
 import { GRADE_LABEL, fetchAir, type AirNow } from './lib/air'
@@ -59,7 +60,7 @@ import { fetchWeather, type WeatherData } from './lib/weather'
 import {
   codeLabel,
   isSnowCode,
-  deltaText,
+  warmerText,
   funTips,
   round1,
   themeClass,
@@ -191,14 +192,6 @@ export default function App() {
     })
   }, [])
   useVoice(persona)
-  // "서울 기준으로 보고 있어요" 안내는 처음 한 번만 크게, 그다음부터는 한 줄로 작게
-  const [fallbackSeen] = useState(() => {
-    try {
-      return localStorage.getItem('eojeboda.fallbackSeen') === '1'
-    } catch {
-      return false
-    }
-  })
   const [commute, setCommute] = useState<CommutePrefs>(loadCommute)
   const [normal, setNormal] = useState<Normal | null>(null)
   const [warnItems, setWarnItems] = useState<WarnItem[] | null>(null)
@@ -424,13 +417,17 @@ export default function App() {
     }
   }, [])
 
-  function addFavorite(p: Place) {
+  /** 즐겨찾기 목록을 바꾸고 저장한다 (바뀐 게 없으면 저장도 안 한다) */
+  function updateFavorites(change: (prev: Place[]) => Place[]) {
     setFavorites((prev) => {
-      if (prev.some((f) => f.id === p.id)) return prev
-      const next = [...prev, p]
-      saveFavorites(next)
+      const next = change(prev)
+      if (next !== prev) saveFavorites(next)
       return next
     })
+  }
+
+  function addFavorite(p: Place) {
+    updateFavorites((prev) => addPlace(prev, p))
   }
 
   function removeFavorite(id: string) {
@@ -463,15 +460,7 @@ export default function App() {
   }
 
   function moveFavorite(id: string, dir: -1 | 1) {
-    setFavorites((prev) => {
-      const i = prev.findIndex((f) => f.id === id)
-      const j = i + dir
-      if (i < 0 || j < 0 || j >= prev.length) return prev
-      const next = [...prev]
-      ;[next[i], next[j]] = [next[j], next[i]]
-      saveFavorites(next)
-      return next
-    })
+    updateFavorites((prev) => movePlace(prev, id, dir))
   }
 
   function setHome(id: string) {
@@ -484,16 +473,6 @@ export default function App() {
     saveOrder(next)
   }
 
-
-  // 큰 안내를 한 번 봤으면 다음 방문부터는 작게 (이번 방문 동안은 그대로 둔다)
-  useEffect(() => {
-    if (!wx || !loc?.isFallback || selectedId !== 'current') return
-    try {
-      localStorage.setItem('eojeboda.fallbackSeen', '1')
-    } catch {
-      // 저장이 막혀 있으면 매번 크게 보일 뿐
-    }
-  }, [wx, loc, selectedId])
 
   // 배경 테마: 기상청 관측(PTY)이 강수를 잡으면 관측 기준으로 (비=61, 눈·진눈깨비=73)
   const effCode = wx ? observedSceneCode(wx.nowCode, kmaNow?.pty) : undefined
@@ -750,7 +729,7 @@ export default function App() {
               <p className="hero-line">
                 <span>체감 <b>{round1(wx.nowApparent).toFixed(1)}°</b></span>
                 <span>습도 <b>{Math.round(kmaNow?.reh ?? wx.nowHumidity)}%</b></span>
-                <span>{windNow != null ? '바람' : '오늘 최대 바람'} <b>{Math.round(windNow ?? wx.today.windMax ?? 0)}km/h</b>{scene.windLevel >= 2 && <em className="hero-wind-tag">{scene.windLevel === 3 ? '매우 강함' : '다소 강함'}</em>}</span>
+                <span>{windNow != null ? '바람' : '오늘 최대 바람'} <b>{fmtWind(windNow ?? wx.today.windMax ?? 0)}</b>{scene.windLevel >= 2 && <em className="hero-wind-tag">{scene.windLevel === 3 ? '매우 강함' : '다소 강함'}</em>}</span>
               </p>
             </div>
             </div>
@@ -876,7 +855,7 @@ export default function App() {
             },
           }
         : undefined,
-    compare: { label: '어제와 비교', Icon: ArrowsLeftRight, impact: { value: deltaText(wx.nowTemp - wx.yesterdaySameHour), sub: '어제 같은 시각 기준 · 기온·강수·바람 자세히', tone: 'info' } },
+    compare: { label: '어제와 비교', Icon: ArrowsLeftRight, impact: { value: warmerText(wx.nowTemp - wx.yesterdaySameHour), sub: '어제 같은 시각 기준 · 기온·강수·바람 자세히', tone: 'info' } },
     sun: { label: '해', Icon: SunHorizon, impact: sunImpact(wx, Date.now(), -new Date().getTimezoneOffset() * 60) },
     places: {
       label: '지역 비교',
@@ -975,27 +954,12 @@ export default function App() {
         onRemove={removeFavorite}
         onMove={moveFavorite}
         openSearchSignal={searchSignal}
-        onReorder={(ids) => {
-          setFavorites((prev) => {
-            const map = new Map(prev.map((f) => [f.id, f]))
-            const next = ids.map((id) => map.get(id)!).filter(Boolean)
-            saveFavorites(next)
-            return next
-          })
-        }}
+        needLocation={showFallback}
+        onReorder={(ids) => updateFavorites((prev) => reorderPlaces(prev, ids))}
       />
 
-      {/* 앱 안 브라우저에서는 위치가 원래 안 된다 — 위쪽 안내 배너가 이유를 말하니 이 줄까지 겹쳐 쌓지 않는다 */}
-      {showFallback && (
-        <button type="button" className={`fallback-note ${fallbackSeen ? 'compact' : ''}`} onClick={() => selectPlace('current')}>
-          <Crosshair size={18} weight="bold" aria-hidden />
-          <span>
-            <b>서울</b> 기준으로 보고 있어요
-            <small>{fallbackSeen ? '내 위치로 ›' : '내 위치로 바꾸려면 눌러주세요'}</small>
-          </span>
-        </button>
-      )}
-
+      {/* 위치를 몰라 서울을 보고 있으면 따로 안내 카드를 쌓지 않고 「현재 위치」 칩이 「내 위치 켜기」로 바뀐다 (PlaceBar).
+          앱 안 브라우저에서는 위치가 원래 안 된다 — 위쪽 안내 배너가 이유를 말한다 */}
       {tempPlace?.id === selectedId && !favorites.some((f) => f.id === selectedId) && (
         <button type="button" className="star-add" onClick={() => addFavorite(tempPlace)}>
           <Star size={16} weight="fill" aria-hidden /> {tempPlace.name} 즐겨찾기에 추가
