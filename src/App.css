@@ -1,15 +1,7 @@
-:root {
-  --bg: #0e131a;
-  --card: #171f2a;
-  --line: #263242;
-  --text: #e9eef5;
-  --sub: #8ea1b5;
-  --warm: #ff8a5c;
-  --cold: #5cb3ff;
-  --accent: #2f81f7;
-  color-scheme: dark;
-}
-
+/* 화면 배치와 각 조각의 기본 모양.
+   불러오는 순서(뒤가 이긴다): App.css → journal.css(밝은 바탕·글자색) → atmosphere.css(하늘 배경·첫 카드)
+   → artwork.css(날씨 그림) → charts.css(그래프 색). 처음엔 어두운 화면이었고 밝은 화면으로 바꿀 때 뒤 파일들이
+   같은 선택자를 덮어썼다. 이미 있는 규칙은 덮어쓰지 말고 원래 자리를 고친다 — test/css-dead.test.mjs 가 잡는다. */
 :root[data-accent='mint'] {
   --accent: #10b981;
 }
@@ -32,8 +24,6 @@
 
 body {
   margin: 0;
-  background: var(--bg);
-  color: var(--text);
   font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
@@ -53,15 +43,11 @@ body {
 /* 테마 색 형광 프레임 (우리들의 하루 스타일) */
 
 .shell {
-  max-width: 520px;
   margin: 0 auto;
-  padding: 16px 16px 32px;
   padding-top: calc(16px + env(safe-area-inset-top));
   display: flex;
   flex-direction: column;
-  gap: 14px;
   min-height: 100dvh;
-  transition: background 0.8s ease;
 }
 
 /* ── 날씨 배경 테마 (날씨별 기본색이 주인공, 테마색은 살짝만) ── */
@@ -151,21 +137,15 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 4px 2px;
 }
 
 .brand {
-  font-size: 17px;
-  font-weight: 800;
   margin: 0;
-  letter-spacing: -0.02em;
   white-space: nowrap;
 }
 
 .loc-name {
   display: inline-block;
-  max-width: 120px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -173,42 +153,30 @@ body {
 }
 
 .loc {
-  background: none;
-  border: 1px solid var(--line);
   border-radius: 999px;
-  color: var(--sub);
-  font-size: 13px;
   padding: 6px 12px;
   cursor: pointer;
 }
 
 .loc em {
   font-style: normal;
-  color: var(--warm);
 }
 
 .card {
   background: color-mix(in srgb, var(--accent) 7%, rgba(20, 27, 37, 0.66));
   border: 1px solid color-mix(in srgb, var(--accent) 18%, rgba(255, 255, 255, 0.08));
-  border-radius: 16px;
-  padding: 18px;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
 }
 
 /* ── 위치 칩 바 ───────────────────────────── */
 .placebar {
   display: flex;
   flex-direction: column;
-  gap: 8px;
 }
 
 .chips {
   display: flex;
-  gap: 8px;
   overflow-x: auto;
   padding-bottom: 2px;
-  scrollbar-width: none;
 }
 
 .chips::-webkit-scrollbar {
@@ -216,29 +184,17 @@ body {
 }
 
 .chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
   flex: 0 0 auto;
-  background: rgba(20, 27, 37, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 999px;
-  color: var(--text);
-  font-size: 13px;
-  padding: 7px 14px;
   cursor: pointer;
   white-space: nowrap;
 }
 
 .chip.on {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
   font-weight: 700;
 }
 
 .chip.ghost {
-  color: var(--sub);
   border-style: dashed;
 }
 
@@ -255,7 +211,6 @@ body {
   background: rgba(255, 255, 255, 0.15);
   border: none;
   border-radius: 50%;
-  color: inherit;
   width: 18px;
   height: 18px;
   font-size: 10px;
@@ -270,10 +225,6 @@ body {
 }
 
 .star-add {
-  background: rgba(255, 205, 60, 0.12);
-  border: 1px solid rgba(255, 205, 60, 0.4);
-  border-radius: 12px;
-  color: var(--text);
   font-size: 14px;
   padding: 10px 14px;
   cursor: pointer;
@@ -282,24 +233,11 @@ body {
 
 .search-input {
   flex: 1;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid var(--line);
   border-radius: 10px;
-  color: var(--text);
-  font-size: 15px;
   padding: 10px 12px;
-  min-width: 0;
-}
-
-.search-input::placeholder {
-  color: var(--sub);
 }
 
 .search-btn {
-  background: var(--accent);
-  color: #fff;
-  border: none;
-  border-radius: 10px;
   padding: 0 16px;
   font-size: 14px;
   cursor: pointer;
@@ -316,30 +254,11 @@ body {
 .search-results button {
   width: 100%;
   text-align: left;
-  background: none;
   border: none;
   border-top: 1px solid rgba(255, 255, 255, 0.06);
-  color: var(--text);
   font-size: 14px;
   padding: 10px 6px;
   cursor: pointer;
-}
-
-.search-results button:hover {
-  background: rgba(255, 255, 255, 0.05);
-}
-
-.hero-main {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.hero-temp {
-  font-size: 44px;
-  font-weight: 800;
-  line-height: 1.05;
-  letter-spacing: -0.02em;
 }
 
 @media (max-width: 380px) {
@@ -348,14 +267,10 @@ body {
     font-size: 38px;
   }
 
-
 }
 
 /* ── 그래픽 비교 요소 ───────────────────────────── */
 .hero-main {
-  display: flex;
-  align-items: center;
-  gap: 12px;
   flex-wrap: nowrap;
 }
 
@@ -364,9 +279,7 @@ body {
   min-width: 0;
 }
 
-
 .hero-subs {
-  margin-top: 10px;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -375,7 +288,6 @@ body {
 .range-wrap {
   display: flex;
   flex-direction: column;
-  gap: 12px;
 }
 
 .range-row {
@@ -387,7 +299,6 @@ body {
 
 .range-name {
   font-size: 12px;
-  color: var(--sub);
   font-weight: 700;
 }
 
@@ -417,7 +328,6 @@ body {
   position: relative;
   height: 14px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
 }
 
 .range-bar {
@@ -425,15 +335,6 @@ body {
   top: 0;
   height: 100%;
   border-radius: 999px;
-}
-
-.range-bar.today {
-  background: linear-gradient(90deg, var(--cold), var(--warm));
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25);
-}
-
-.range-bar.yesterday {
-  background: rgba(255, 255, 255, 0.62);
 }
 
 .cmp-sec + .cmp-sec {
@@ -446,17 +347,12 @@ body {
   margin: 0 0 10px;
   font-size: 13px;
   font-weight: 700;
-  color: var(--sub);
 }
 
 .precip-wrap {
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
-
-.precip-bar.wind.today {
-  background: #7dd3a8;
 }
 
 .precip-row {
@@ -467,29 +363,17 @@ body {
 }
 
 .precip-track {
-  height: 10px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
   overflow: hidden;
 }
 
 .precip-bar {
   height: 100%;
   border-radius: 999px;
-  min-width: 3px;
-}
-
-.precip-bar.today {
-  background: var(--cold);
-}
-
-.precip-bar.yesterday {
-  background: rgba(255, 255, 255, 0.62);
 }
 
 .precip-val {
   font-size: 12px;
-  color: var(--sub);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -515,23 +399,16 @@ body {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
 }
 
 .tips li {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 10px;
-  padding: 8px 12px;
   font-size: 14px;
   line-height: 1.45;
 }
 
 .tips-more {
-  margin-top: 8px;
   background: none;
   border: none;
-  color: var(--sub);
   font-size: 13px;
   cursor: pointer;
   padding: 4px 2px;
@@ -539,34 +416,19 @@ body {
 
 .section-title {
   margin: 0 0 12px;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--sub);
-  letter-spacing: 0.02em;
 }
 
 .picks {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 10px;
 }
 
 .pick-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: rgba(47, 129, 247, 0.15);
-  border: 1px solid rgba(47, 129, 247, 0.4);
   border-radius: 999px;
-  color: var(--text);
   text-decoration: none;
   font-size: 13px;
   padding: 8px 14px;
-}
-
-.pick-btn:hover {
-  background: rgba(47, 129, 247, 0.25);
 }
 
 .grid2 {
@@ -581,21 +443,6 @@ body {
   width: fit-content;
   border-radius: 6px;
   padding: 1px 6px;
-}
-
-.delta.up {
-  color: var(--warm);
-  background: rgba(255, 138, 92, 0.12);
-}
-
-.delta.down {
-  color: var(--cold);
-  background: rgba(92, 179, 255, 0.12);
-}
-
-.delta.same {
-  color: var(--sub);
-  background: rgba(142, 161, 181, 0.12);
 }
 
 .radar-card {
@@ -615,11 +462,9 @@ body {
 .radar-map {
   height: 320px;
   width: 100%;
-  background: #0a0e13;
 }
 
 .radar-bar {
-  background: rgba(14, 19, 26, 0.92);
   border-top: 1px solid var(--line);
   padding: 8px 12px 10px;
   display: flex;
@@ -634,8 +479,6 @@ body {
 }
 
 .radar-btn {
-  background: var(--accent);
-  color: #fff;
   border: none;
   border-radius: 999px;
   width: 30px;
@@ -658,17 +501,10 @@ body {
   flex: 1;
 }
 
-.radar-time.future {
-  color: var(--cold);
-}
-
 .radar-now {
-  background: rgba(255, 255, 255, 0.08);
   border: 1px solid var(--line);
   border-radius: 999px;
-  color: var(--text);
   font-size: 12px;
-  padding: 4px 12px;
   cursor: pointer;
 }
 
@@ -680,15 +516,6 @@ body {
 .radar-slider {
   width: 100%;
   margin: 0;
-  accent-color: var(--accent);
-  height: 22px;
-  touch-action: none;
-}
-
-
-.radar-credit {
-  font-size: 10px;
-  color: var(--sub);
 }
 
 .week {
@@ -710,8 +537,6 @@ body {
 }
 
 .week-head {
-  font-size: 11px;
-  color: var(--sub);
   border-top: none !important;
   padding-top: 0 !important;
   padding-bottom: 2px !important;
@@ -719,9 +544,7 @@ body {
 
 .week-track {
   position: relative;
-  height: 8px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
 }
 
 .week-bar {
@@ -729,32 +552,17 @@ body {
   top: 0;
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--cold), var(--warm));
 }
 
 .week li:first-child {
   border-top: none;
 }
 
-.week-today {
-  background: rgba(47, 129, 247, 0.08);
-  border-radius: 10px;
-}
-
 .week-day {
   font-weight: 700;
 }
 
-.week-day.sun {
-  color: #ff7a7a;
-}
-
-.week-day.sat {
-  color: #6db5ff;
-}
-
 .week-date {
-  color: var(--sub);
   font-size: 12px;
 }
 
@@ -764,20 +572,17 @@ body {
 }
 
 .week-prob {
-  color: var(--cold);
   font-size: 12px;
   text-align: right;
   padding-right: 8px;
 }
 
 .week-min {
-  color: var(--cold);
   text-align: right;
   font-weight: 600;
 }
 
 .week-max {
-  color: var(--warm);
   text-align: right;
   font-weight: 700;
 }
@@ -792,8 +597,6 @@ body {
 }
 
 .vs-base-chip {
-  background: var(--accent);
-  color: #fff;
   border-radius: 999px;
   font-size: 13px;
   font-weight: 700;
@@ -832,14 +635,6 @@ body {
   white-space: nowrap;
 }
 
-.vs-name.a {
-  color: var(--accent);
-}
-
-.vs-name.b {
-  color: #f0a3c4;
-}
-
 .vs-emoji {
   font-size: 26px;
 }
@@ -860,28 +655,12 @@ body {
 }
 
 .vs-legend {
-  display: flex;
-  gap: 14px;
   margin: 14px 0 8px;
-  font-size: 12px;
-  color: var(--sub);
 }
 
 .vs-dot {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
   vertical-align: -1px;
   margin-right: 4px;
-}
-
-.vs-dot.a {
-  background: var(--accent);
-}
-
-.vs-dot.b {
-  background: #f0a3c4;
 }
 
 .vs-week {
@@ -919,10 +698,6 @@ body {
   align-items: center;
 }
 
-.vs-range {
-  height: 9px;
-}
-
 .vs-min,
 .vs-max {
   font-size: 11px;
@@ -934,16 +709,11 @@ body {
   text-align: right;
 }
 
-.range-bar.other {
-  background: #f0a3c4;
-}
-
 .tomorrow-emoji {
   font-size: 34px;
 }
 
 .alerts {
-  margin: 12px 0 0;
   padding: 0;
   list-style: none;
   display: flex;
@@ -960,19 +730,13 @@ body {
 }
 
 .top-right {
-  display: flex;
-  align-items: center;
-  gap: 6px;
   min-width: 0;
 }
 
 .gear {
   flex: 0 0 auto;
-  background: none;
   border: 1px solid var(--line);
   border-radius: 50%;
-  width: 34px;
-  height: 34px;
   font-size: 15px;
   cursor: pointer;
   display: grid;
@@ -983,7 +747,6 @@ body {
   position: fixed;
   inset: 0;
   z-index: 2000;
-  background: rgba(5, 8, 12, 0.65);
   backdrop-filter: blur(3px);
   display: grid;
   place-items: center;
@@ -994,10 +757,7 @@ body {
 .settings-panel {
   width: 100%;
   max-width: 360px;
-  background: var(--card);
-  border: 1px solid var(--line);
   border-radius: 20px;
-  padding: 18px 18px 22px;
   animation: promo-pop 0.25s ease;
 }
 
@@ -1044,19 +804,14 @@ body {
 }
 
 .night-chip {
-  background: rgba(255, 255, 255, 0.06);
   border: 1px solid var(--line);
   border-radius: 999px;
-  color: var(--text);
   font-size: 12px;
   padding: 6px 11px;
   cursor: pointer;
 }
 
 .night-chip.on {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
   font-weight: 700;
 }
 
@@ -1078,7 +833,6 @@ body {
   height: 30px;
   border-radius: 999px;
   border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.08);
   position: relative;
   cursor: pointer;
   transition: background 0.2s;
@@ -1091,28 +845,15 @@ body {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: #fff;
   transition: transform 0.2s;
 }
 
 .notify-toggle.on {
-  background: var(--accent);
   border-color: var(--accent);
 }
 
 .notify-toggle.on .notify-knob {
   transform: translateX(22px);
-}
-
-.visitors {
-  color: var(--sub);
-  font-size: 10px;
-  display: block;
-  margin-top: 1px;
-}
-
-.muted {
-  color: var(--sub);
 }
 
 .small {
@@ -1133,41 +874,22 @@ body {
 }
 
 .feedback-btn {
-  display: inline-block;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid var(--line);
   border-radius: 999px;
-  color: var(--text);
   text-decoration: none;
   font-size: 14px;
   padding: 10px 18px;
 }
 
-.feedback-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
-}
-
 .family-link {
-  color: var(--accent);
-  text-decoration: none;
   font-weight: 600;
 }
 
 .feedback-btn.kakao {
-  background: #fee500;
   border-color: #fee500;
-  color: #191919;
   font-weight: 700;
 }
 
-.feedback-btn.kakao:hover {
-  background: #fada0a;
-}
-
 .retry {
-  background: var(--accent);
-  color: #fff;
-  border: none;
   border-radius: 10px;
   padding: 10px 20px;
   font-size: 15px;
@@ -1187,7 +909,6 @@ body {
   position: fixed;
   inset: 0;
   z-index: 2000;
-  background: rgba(5, 8, 12, 0.65);
   backdrop-filter: blur(3px);
   display: grid;
   place-items: center;
@@ -1208,8 +929,6 @@ body {
   position: relative;
   width: 100%;
   max-width: 340px;
-  background: var(--card);
-  border: 1px solid var(--line);
   border-radius: 20px;
   padding: 28px 22px 16px;
   text-align: center;
@@ -1228,15 +947,12 @@ body {
 }
 
 .promo-x {
-  position: absolute;
   top: 10px;
   right: 10px;
   width: 32px;
   height: 32px;
   border-radius: 50%;
   border: none;
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--sub);
   font-size: 14px;
   cursor: pointer;
 }
@@ -1266,8 +982,6 @@ body {
 
 .promo-cta {
   display: block;
-  background: var(--accent);
-  color: #fff;
   text-decoration: none;
   border-radius: 12px;
   padding: 13px 16px;
@@ -1309,7 +1023,6 @@ body {
 .cp-banner {
   width: 100%;
   overflow: hidden;
-  border-radius: 12px;
 }
 
 .radar-locate {
@@ -1320,20 +1033,15 @@ body {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  border: 1px solid rgba(0, 0, 0, 0.2);
-  background: rgba(255, 255, 255, 0.95);
-  color: #1d4ed8;
   font-size: 18px;
   font-weight: 700;
   cursor: pointer;
   display: grid;
   place-items: center;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
 }
 
 .cmp-summary {
   margin: -4px 0 12px;
-  font-size: 14px;
   line-height: 1.5;
   font-weight: 600;
   word-break: keep-all;
@@ -1343,8 +1051,6 @@ body {
 .tips-visual .tip {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
 }
 
 .tip-text {
@@ -1352,7 +1058,6 @@ body {
 }
 
 .tip-title {
-  font-size: 15px;
   font-weight: 800;
   letter-spacing: -0.01em;
   word-break: keep-all;
@@ -1360,9 +1065,6 @@ body {
 
 .tip-body {
   margin-top: 4px;
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--sub);
   word-break: keep-all;
 }
 
@@ -1376,7 +1078,6 @@ body {
 .switch-enter {
   display: flex;
   flex-direction: column;
-  gap: 14px;
   animation: switch-in 0.4s ease-out;
 }
 
@@ -1388,10 +1089,6 @@ body {
 @keyframes switch-in {
   from { opacity: 0; transform: translateY(14px) scale(0.985); }
   to { opacity: 1; transform: none; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .switch-enter { animation: none !important; }
 }
 
 /* ── 섹션 순서 바꾸기 (롱탭 드래그) ───────────────── */
@@ -1429,7 +1126,6 @@ body {
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
 }
 
-
 /* 설정 > 화면 순서 */
 .order-list {
   list-style: none;
@@ -1444,7 +1140,6 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: rgba(255, 255, 255, 0.06);
   border: 1px solid var(--line);
   border-radius: 10px;
   padding: 8px 10px 8px 12px;
@@ -1452,9 +1147,7 @@ body {
 }
 
 .order-btns button {
-  background: rgba(255, 255, 255, 0.08);
   border: 1px solid var(--line);
-  color: var(--text);
   border-radius: 8px;
   width: 30px;
   height: 28px;
@@ -1469,9 +1162,6 @@ body {
 
 .order-reset {
   margin-top: 10px;
-  background: none;
-  border: 1px solid var(--line);
-  color: var(--sub);
   border-radius: 999px;
   padding: 6px 12px;
   font-size: 12px;
@@ -1491,9 +1181,7 @@ body {
   margin: 0;
 }
 
-
 .hourly-foot {
-  margin-top: 6px;
   text-align: center;
 }
 
@@ -1594,7 +1282,6 @@ button.visitors::after {
   min-height: 46px;
 }
 
-
 /* 갱신 실패 표시는 버튼이지만 문구처럼 보이게 */
 button.visitors {
   background: none;
@@ -1646,7 +1333,6 @@ button.visitors {
 .radar-loading {
   display: grid;
   place-items: center;
-  color: var(--sub);
   font-size: 13px;
 }
 
@@ -1657,29 +1343,13 @@ button.visitors {
   border-radius: 8px;
   border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
   background: color-mix(in srgb, var(--accent) 10%, transparent);
-  color: var(--text);
 }
 
 /* ── v1.0.59 디자인 리프레시 ─────────────────────── */
-:root {
-  --bg: #050b1d;
-  --card: #0c1934;
-  --line: rgba(151, 178, 221, 0.18);
-  --text: #f7f8fc;
-  --sub: #a9b6cc;
-  --warm: #ff7166;
-  --cold: #39b8ff;
-}
-
-body {
-  background: #050a17;
-}
 
 .shell {
   max-width: none;
   width: 100%;
-  padding: 24px max(18px, calc((100vw - 1080px) / 2)) 48px;
-  gap: 18px;
   overflow: hidden;
 }
 
@@ -1688,22 +1358,7 @@ body {
 .shell .star-add,
 .shell .switch-enter,
 .shell > .foot {
-  width: min(100%, 1080px);
   margin-inline: auto;
-}
-
-.top {
-  padding: 4px 0;
-}
-
-.brand {
-  font-size: clamp(20px, 2vw, 28px);
-  letter-spacing: -0.04em;
-}
-
-.visitors {
-  opacity: 0.66;
-  font-size: 11px;
 }
 
 .top-right,
@@ -1715,13 +1370,6 @@ body {
 .loc {
   gap: 6px;
   border-color: rgba(255, 255, 255, 0.13);
-  background: rgba(4, 12, 32, 0.38);
-  color: #dce6f7;
-  min-height: 40px;
-}
-
-.placebar {
-  gap: 10px;
 }
 
 .chips {
@@ -1745,7 +1393,6 @@ body {
 .search-input {
   min-height: 46px;
   border-color: rgba(255, 255, 255, 0.1);
-  background: rgba(15, 29, 61, 0.82);
 }
 
 .search-btn {
@@ -1755,7 +1402,6 @@ body {
 }
 
 .chip {
-  background: rgba(9, 23, 53, 0.78);
   border-color: rgba(255, 255, 255, 0.1);
 }
 
@@ -1764,13 +1410,7 @@ body {
 }
 
 .card {
-  padding: 22px;
-  border-radius: 20px;
   border-color: var(--line);
-  background: rgba(10, 25, 55, 0.76);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 18px 48px rgba(0, 5, 18, 0.16);
 }
 
 .hero {
@@ -1780,14 +1420,7 @@ body {
 
 .hero-date {
   margin-bottom: 20px;
-  color: var(--sub);
-  font-size: 14px;
   font-variant-numeric: tabular-nums;
-}
-
-.hero-main {
-  min-height: 170px;
-  gap: 24px;
 }
 
 .hero-main > svg {
@@ -1796,28 +1429,13 @@ body {
   filter: drop-shadow(0 10px 28px rgba(255, 190, 22, 0.18));
 }
 
-.hero-temp {
-  color: var(--warm);
-  font-size: clamp(72px, 9vw, 104px);
-  font-weight: 800;
-  letter-spacing: -0.065em;
-}
-
 .hero-condition {
   margin-top: 2px;
-  font-size: 24px;
-  font-weight: 800;
 }
-
 
 .hero-subs {
   margin-top: 8px;
 }
-
-.warm-icon { color: var(--warm); }
-.cold-icon { color: var(--cold); }
-.rain-icon { color: #a891ff; }
-.wind-icon { color: #62c9ff; }
 
 .hourly-embedded {
   margin-top: 20px;
@@ -1827,12 +1445,6 @@ body {
 
 .hourly-embedded .hourly-head {
   margin-bottom: 8px;
-}
-
-
-.hourly-embedded .section-title {
-  color: var(--text);
-  font-size: 18px;
 }
 
 .tips {
@@ -1848,7 +1460,6 @@ body {
   border: 0;
   border-radius: 0;
   border-bottom: 1px solid var(--line);
-  background: transparent;
 }
 
 .tip-icon {
@@ -1858,9 +1469,6 @@ body {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  color: #86baff;
-  background: rgba(41, 92, 180, 0.13);
-  border: 1px solid rgba(120, 174, 255, 0.16);
 }
 
 .tip-title {
@@ -1869,29 +1477,19 @@ body {
 
 .tip-body {
   max-width: 58ch;
-  color: #b6c2d6;
   font-size: 14px;
   line-height: 1.55;
 }
 
-
 .tips-more {
   margin-top: 12px;
-  color: #b9c7dc;
 }
 
 .picks {
   margin-top: 14px;
 }
 
-.section-title {
-  color: #d8e2f1;
-  font-size: 17px;
-  letter-spacing: -0.02em;
-}
-
 .cmp-summary {
-  color: var(--text);
   font-size: 16px;
 }
 
@@ -1899,12 +1497,6 @@ body {
   padding: 6px;
   border: 1px solid var(--line);
   border-radius: 18px;
-  background: rgba(9, 22, 49, 0.72);
-}
-
-.foot {
-  padding-top: 24px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 @media (min-width: 860px) {
@@ -1945,7 +1537,6 @@ body {
   .hero-main {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
-    min-height: 146px;
     gap: 16px;
   }
 
@@ -1954,14 +1545,9 @@ body {
     height: 84px;
   }
 
-  .hero-temp {
-    font-size: clamp(48px, 14vw, 68px);
-  }
-
   .hero-condition {
     font-size: 21px;
   }
-
 
 }
 
@@ -2012,7 +1598,6 @@ body {
     font-size: 18px;
   }
 
-
   .tips-visual .tip {
     min-height: 94px;
     gap: 12px;
@@ -2038,9 +1623,7 @@ body {
     grid-template-columns: auto minmax(0, 1fr);
   }
 
-
 }
-
 
 /* ── 대비 · 포커스 · 광고 자리 (2026-09-03) ────────────────────
    스크린샷 감사(2026-09-02)가 "계산된 색상값 측정이 필요하다"고 남긴 자리를 실측으로 채운다. */
@@ -2086,32 +1669,15 @@ body {
   font-size: 12px;
 }
 
-
 /* ── 모바일 UX 개선 (2026-09-28) ─────────────────────────────
    375x812 · 터치 에뮬레이션으로 실측한 감사에서 나온 것들.
    위쪽 규칙(미디어쿼리 포함)을 덮어써야 해서 파일 맨 끝에 둔다. */
-
-/* iOS 는 16px 미만 입력창에 커서가 가면 화면을 확대하고, 검색이 끝나도 되돌리지 않는다 */
-.search-input {
-  font-size: 16px;
-}
-
-/* 12px 미만 글씨 정리 — 읽어야 하는 값은 12px 이상, 보조 표기도 11px 아래로 내리지 않는다. */
-.visitors {
-  font-size: 12px;
-}
-
-.radar-credit {
-  font-size: 11px;
-}
-
 
 /* 날씨 카드 위 줄: 날짜 + "20:50 기준 ↻" (새로고침은 여기 하나로 모은다) */
 .hero-date {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
 }
 
 .hero-updated {
@@ -2119,14 +1685,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 34px;
-  padding: 0 11px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--sub);
   font: inherit;
-  font-size: 12px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   cursor: pointer;
@@ -2136,11 +1695,9 @@ body {
 .hero-updated::after {
   content: '';
   position: absolute;
-  inset: -7px;
 }
 
 .hero-updated.stale {
-  color: var(--warm);
   border-color: color-mix(in srgb, var(--warm) 45%, transparent);
 }
 
@@ -2165,28 +1722,6 @@ body {
   }
 }
 
-
-/* 날씨 아이콘 색 — 전부 노랑이면 구름·비도 해처럼 보인다 */
-.wi-sun {
-  color: #ffcb29;
-}
-
-.wi-cloud {
-  color: #aebcd3;
-}
-
-.wi-rain {
-  color: #5fb0ff;
-}
-
-.wi-snow {
-  color: #eaf2ff;
-}
-
-.wi-storm {
-  color: #b69cff;
-}
-
 .week-emoji,
 .tomorrow-emoji {
   display: grid;
@@ -2208,23 +1743,18 @@ body {
 .alerts li svg {
   flex: 0 0 auto;
   margin-top: 2px;
-  color: var(--warm);
 }
 
 /* 레이더 — 터치 화면에서는 두 손가락으로 움직인다는 안내 */
 .radar-gesture-hint {
   position: absolute;
   left: 50%;
-  top: 160px;
   z-index: 1001;
   transform: translate(-50%, -50%);
   padding: 10px 16px;
   border-radius: 999px;
-  background: rgba(8, 12, 20, 0.82);
-  color: #fff;
   font-size: 14px;
   font-weight: 700;
-  white-space: nowrap;
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.2s;
@@ -2287,7 +1817,6 @@ body {
 
 .cp-label {
   padding-left: 6px;
-  color: var(--sub);
   font-size: 11px;
 }
 
@@ -2303,12 +1832,8 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  min-height: 34px;
   padding: 0 12px;
-  border: 1px solid var(--line);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--text);
   font: inherit;
   font-size: 12px;
   font-weight: 700;
@@ -2325,10 +1850,7 @@ body {
 .hs-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 14px;
   margin-top: 8px;
-  color: var(--sub);
-  font-size: 12px;
 }
 
 .hs-legend .hl {
@@ -2340,10 +1862,6 @@ body {
   vertical-align: middle;
 }
 
-.hs-legend .hl.yest {
-  border-top: 2px dashed rgba(255, 255, 255, 0.6);
-}
-
 .hs-legend .hl.band {
   width: 10px;
   height: 10px;
@@ -2352,13 +1870,8 @@ body {
   border-radius: 2px;
 }
 
-.hs-legend .hl.band.warm {
-  background: rgba(255, 120, 100, 0.5);
-}
-
 .hs-legend .hl.band.cold {
   margin-right: 5px;
-  background: rgba(90, 170, 255, 0.5);
 }
 
 .hourly-scroll {
@@ -2416,41 +1929,24 @@ body {
   width: max-content;
   height: 18px;
   padding: 0 6px;
-  color: #9ec3ff;
   font-size: 11px;
   font-weight: 800;
   white-space: nowrap;
 }
 
 .hs-hour {
-  color: var(--sub);
   font-size: 12px;
 }
 
 .hs-temp {
-  color: var(--text);
   font-size: 15px;
 }
 
 .hs-delta {
-  font-size: 11px;
   font-weight: 800;
 }
 
-.hs-delta.warm {
-  color: var(--warm);
-}
-
-.hs-delta.cold {
-  color: var(--cold);
-}
-
-.hs-delta.same {
-  color: var(--sub);
-}
-
 .hs-rain {
-  color: var(--cold);
   font-size: 11px;
 }
 
@@ -2460,52 +1956,15 @@ body {
 }
 
 .hs-daysep {
-  stroke: rgba(255, 255, 255, 0.16);
   stroke-width: 1;
-}
-
-.hs-band.warm {
-  fill: rgba(255, 120, 100, 0.3);
-}
-
-.hs-band.cold {
-  fill: rgba(90, 170, 255, 0.3);
-}
-
-.hs-band.same {
-  fill: rgba(255, 255, 255, 0.06);
 }
 
 .hs-line {
   fill: none;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-
-.hs-line.now {
-  stroke: var(--warm);
-  stroke-width: 2.6;
-}
-
-.hs-line.prev {
-  stroke: rgba(255, 255, 255, 0.6);
-  stroke-width: 1.8;
-  stroke-dasharray: 4 4;
-}
-
-.hs-dot {
-  fill: var(--warm);
-}
-
-.hs-dot.first {
-  fill: #fff;
-  stroke: var(--warm);
-  stroke-width: 2;
 }
 
 .hs-rainbar {
   fill: var(--cold);
-  opacity: 0.85;
 }
 
 /* 어제와 비교 — 기온 범위 막대에 머리글·눈금·차이 문장 */
@@ -2515,7 +1974,6 @@ body {
 
 .range-head {
   margin-bottom: -4px;
-  color: var(--sub);
   font-size: 11px;
 }
 
@@ -2539,7 +1997,6 @@ body {
   top: 0;
   bottom: 0;
   width: 1px;
-  background: rgba(255, 255, 255, 0.14);
 }
 
 .range-scale {
@@ -2549,7 +2006,6 @@ body {
 .range-ticks {
   position: relative;
   height: 14px;
-  color: var(--sub);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
@@ -2562,7 +2018,6 @@ body {
 
 .range-summary {
   margin: 2px 0 0;
-  color: var(--text);
   font-size: 13px;
 }
 
@@ -2571,14 +2026,12 @@ body {
 /* 날씨 카드 위 줄 오른쪽: 공유 · 기준 시각 */
 .hero-actions {
   display: inline-flex;
-  gap: 8px;
 }
 
 /* 미세먼지 한 줄 */
 
 .air-g.g0 {
   color: #4fa3ff;
-  background-color: currentColor;
 }
 
 .air-g.g0,
@@ -2608,14 +2061,6 @@ body {
   font-size: 12px;
 }
 
-.air-cmp.better {
-  color: #7fd0ff;
-}
-
-.air-cmp.worse {
-  color: #ffb547;
-}
-
 /* 어제 어땠어요? */
 .feel-ask {
   display: flex;
@@ -2641,10 +2086,7 @@ body {
 
 .feel-btns button {
   min-height: 44px;
-  border: 1px solid var(--line);
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--text);
   font: inherit;
   font-size: 13px;
   font-weight: 700;
@@ -2653,7 +2095,6 @@ body {
 
 .feel-done {
   margin: 14px 0 0;
-  color: var(--sub);
   font-size: 13px;
 }
 
@@ -2713,10 +2154,6 @@ body {
   text-align: right;
 }
 
-.normal-line {
-  color: var(--sub);
-}
-
 /* 기상특보 배너 */
 .warn-banner {
   display: flex;
@@ -2724,17 +2161,12 @@ body {
   gap: 8px;
   margin: -4px 0 14px;
   padding: 10px 12px;
-  border: 1px solid rgba(255, 181, 71, 0.45);
   border-radius: 12px;
-  background: rgba(255, 181, 71, 0.12);
-  color: #ffd79a;
   font-size: 13px;
 }
 
 .warn-banner.severe {
   border-color: rgba(255, 95, 95, 0.55);
-  background: rgba(255, 95, 95, 0.14);
-  color: #ffb4b4;
 }
 
 .warn-banner span {
@@ -2754,7 +2186,6 @@ body {
   padding: 0 10px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.1);
-  color: inherit;
   font-weight: 700;
   text-decoration: none;
 }
@@ -2772,8 +2203,6 @@ body {
   max-width: calc(100vw - 28px);
   padding: 10px 16px;
   border-radius: 999px;
-  background: rgba(8, 12, 20, 0.92);
-  color: #fff;
   font-size: 14px;
   font-weight: 700;
   white-space: nowrap;
@@ -2821,9 +2250,6 @@ body {
 }
 
 .settings-group > summary::after {
-  content: '▾';
-  color: var(--sub);
-  font-size: 14px;
   transition: transform 0.2s;
 }
 
@@ -2886,7 +2312,6 @@ body {
 }
 
 .stats-table thead th {
-  color: var(--sub);
   font-weight: 700;
 }
 
@@ -2908,14 +2333,8 @@ body {
 
 /* 어제 이 시간과의 차이 — 이 앱의 핵심 질문이라 문장으로, 카드 폭 전체를 쓴다 */
 .delta-line {
-  display: flex;
   align-items: center;
-  gap: 12px;
   margin-top: 14px;
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.05);
 }
 
 .delta-line.warm {
@@ -2929,41 +2348,17 @@ body {
 }
 
 .delta-line-arrow {
-  flex: 0 0 auto;
-  width: 34px;
-  height: 34px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.08);
   font-size: 16px;
   font-weight: 900;
-}
-
-.delta-line.warm .delta-line-arrow {
-  color: var(--warm);
-}
-
-.delta-line.cold .delta-line-arrow {
-  color: var(--cold);
 }
 
 .delta-line-text {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  min-width: 0;
-}
-
-.delta-line-text b {
-  color: var(--text);
-  font-size: 17px;
-  letter-spacing: -0.02em;
 }
 
 .delta-line-text small {
-  color: var(--sub);
-  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -2977,12 +2372,8 @@ body {
   height: 46px;
   display: grid;
   place-items: center;
-  border: 1px solid var(--line);
   border-radius: 50%;
-  background: rgba(8, 14, 30, 0.88);
-  color: var(--text);
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
 }
 
 /* ── 레이더 ───────────────────────────────────────────────── */
@@ -3001,23 +2392,12 @@ body {
   align-items: center;
   gap: 8px;
   padding: 10px 12px;
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--text);
   font-size: 13px;
   line-height: 1.4;
 }
 
-.radar-summary.wet {
-  background: rgba(95, 176, 255, 0.2);
-}
-
 .radar-summary > svg {
   flex: 0 0 auto;
-  color: #ffcb29;
-}
-
-.radar-summary.wet > svg {
-  color: #5fb0ff;
 }
 
 .radar-summary > span {
@@ -3032,8 +2412,6 @@ body {
   padding: 0 12px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--text);
   font: inherit;
   font-size: 12px;
   font-weight: 700;
@@ -3057,15 +2435,11 @@ body {
   gap: 5px;
   min-height: 34px;
   padding: 0 12px;
-  border: 1px solid rgba(0, 0, 0, 0.2);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.95);
-  color: #1d4ed8;
   font: inherit;
   font-size: 12px;
   font-weight: 800;
   cursor: pointer;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
 }
 
 .radar-expand::after {
@@ -3082,8 +2456,6 @@ body {
   transform: translate(-50%, -50%);
   padding: 8px 14px;
   border-radius: 999px;
-  background: rgba(8, 12, 20, 0.85);
-  color: #fff;
   font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
@@ -3109,11 +2481,6 @@ body {
   height: 6px;
   overflow: hidden;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.radar-phase .past {
-  background: rgba(255, 255, 255, 0.3);
 }
 
 .radar-phase .future {
@@ -3130,7 +2497,6 @@ body {
   display: flex;
   justify-content: space-between;
   margin-top: 6px;
-  color: var(--sub);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
@@ -3142,7 +2508,6 @@ body {
 .radar-now-mark {
   position: absolute;
   transform: translateX(-50%);
-  color: var(--text);
   font-weight: 800;
 }
 
@@ -3164,7 +2529,6 @@ body {
   align-items: flex-start;
   gap: 8px;
   margin-top: 10px;
-  color: var(--sub);
   font-size: 11px;
 }
 
@@ -3221,7 +2585,6 @@ body {
   inset: 0;
   z-index: 2600;
   border-radius: 0;
-  background: #0a0e13;
 }
 
 .radar-wrap.expanded .radar-stage {
@@ -3251,10 +2614,6 @@ body {
 body {
   word-break: keep-all;
   overflow-wrap: break-word;
-}
-
-.delta-line-text b {
-  font-size: 16px;
 }
 
 /* 크게 보기: 카드 묶음(z-index 1)이 푸터와 같은 층이라 뒤 화면이 비쳐 보였다 → 열려 있는 동안만 위로 */
@@ -3294,7 +2653,6 @@ body {
   align-items: center;
   gap: 4px 14px;
   margin-top: 12px;
-  color: var(--sub);
   font-size: 13px;
 }
 
@@ -3305,7 +2663,6 @@ body {
 }
 
 .sun-row b {
-  color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 
@@ -3315,7 +2672,6 @@ body {
 
 /* 시간별 강수확률 */
 .hs-prob {
-  color: var(--cold);
   font-size: 11px;
   font-weight: 700;
 }
@@ -3328,8 +2684,6 @@ body {
   padding: 10px 14px;
   border: 1px solid rgba(255, 181, 71, 0.45);
   border-radius: 14px;
-  background: rgba(255, 181, 71, 0.12);
-  color: #ffd79a;
   font-size: 14px;
 }
 
@@ -3388,12 +2742,10 @@ summary:active {
   border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
   border-radius: 14px;
   background: color-mix(in srgb, var(--accent) 12%, transparent);
-  color: var(--text);
 }
 
 .inapp-note > svg {
   flex: 0 0 auto;
-  color: var(--accent);
 }
 
 .inapp-text {
@@ -3406,7 +2758,6 @@ summary:active {
 }
 
 .inapp-text small {
-  color: var(--sub);
   font-size: 12px;
 }
 
@@ -3418,7 +2769,6 @@ summary:active {
   border: 0;
   border-radius: 999px;
   background: color-mix(in srgb, var(--accent) 72%, #000);
-  color: #fff;
   font: inherit;
   font-size: 12px;
   font-weight: 800;
@@ -3442,7 +2792,6 @@ summary:active {
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: var(--sub);
   cursor: pointer;
 }
 
@@ -3488,8 +2837,6 @@ summary:active {
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--text);
   font: inherit;
   font-size: 16px;
   line-height: 1.5;
@@ -3518,10 +2865,6 @@ summary:active {
 /* ── 미세먼지 카드 (v1.0.73) ───────────────────────────────
    색: 좋음 파랑 · 보통 초록 · 나쁨 주황 · 매우 나쁨 빨강 (국내 대기질 앱 관례) */
 .air-card {
-  --g0: #4fa3ff;
-  --g1: #3ecf8e;
-  --g2: #ffb547;
-  --g3: #ff5f5f;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -3595,30 +2938,19 @@ summary:active {
   font-weight: 600;
 }
 
-.air-card .air-g.g0 { color: var(--g0); }
-.air-card .air-g.g1 { color: var(--g1); }
-.air-card .air-g.g2 { color: var(--g2); }
-.air-card .air-g.g3 { color: var(--g3); }
-
 .air-gauge-bar {
   position: relative;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 2px;
-  height: 10px;
 }
 
 .air-gauge-bar > i {
   border-radius: 3px;
-  opacity: 0.85;
 }
 
 .air-gauge-bar > i:first-child { border-radius: 999px 3px 3px 999px; }
 .air-gauge-bar > i:nth-child(4) { border-radius: 3px 999px 999px 3px; }
-.air-gauge-bar > .g0 { background: var(--g0); }
-.air-gauge-bar > .g1 { background: var(--g1); }
-.air-gauge-bar > .g2 { background: var(--g2); }
-.air-gauge-bar > .g3 { background: var(--g3); }
 
 /* 지금 값 표시: 흰 테두리 동그라미 */
 .air-gauge-mark {
@@ -3626,10 +2958,7 @@ summary:active {
   top: 50%;
   width: 16px;
   height: 16px;
-  border: 3px solid #fff;
   border-radius: 50%;
-  background: #0b1630;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
   transform: translate(-50%, -50%);
 }
 
@@ -3686,29 +3015,20 @@ summary:active {
 }
 
 .air-outlook li.g1 { --c: var(--g1); }
-.air-outlook li.g2 { --c: var(--g2); }
-.air-outlook li.g3 { --c: var(--g3); }
 
 .air-outlook li i {
   width: 100%;
-  height: 8px;
-  border-radius: 999px;
   background: var(--c);
 }
 
 .air-outlook li b {
   color: var(--c);
   font-size: 11px;
-  white-space: nowrap;
 }
 
 /* ── 상단 날씨 브리핑 띠 (v1.0.74) ─────────────────────────────
    .shell 바깥 position: fixed. 본문(.shell.has-brief)은 띠 높이 + 위 여백 + 안전 영역만큼 내려간다.
    z-index 1700: 맨 위로(1500)보다 위, 테두리(1900)·설정/공유(2000)·토스트(2500)·레이더 크게 보기(2600)보다 아래. */
-:root {
-  --brief-h: 80px;
-  --brief-top: 8px;
-}
 
 .brief-bar {
   position: fixed;
@@ -3718,20 +3038,14 @@ summary:active {
   z-index: 1700;
   padding: calc(var(--brief-top) + env(safe-area-inset-top)) 16px 8px;
   /* 스크롤되는 본문이 띠 뒤로 비치지 않게 위쪽을 페이지 바탕색으로 덮는다 */
-  background: linear-gradient(to bottom, rgba(5, 10, 23, 0.96) 70%, rgba(5, 10, 23, 0));
   pointer-events: none;
 }
 
 .brief {
   position: relative;
-  max-width: 1080px;
   height: var(--brief-h);
   margin: 0 auto;
   overflow: hidden;
-  border: 1px solid rgba(120, 160, 255, 0.18);
-  border-radius: 14px;
-  background: #0b1630;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
   pointer-events: auto;
 }
 
@@ -3746,13 +3060,9 @@ summary:active {
   flex-direction: column;
   justify-content: center;
   gap: 3px;
-  padding: 0 128px 0 16px;
   /* 풍경은 오른쪽, 넓은 화면에서도 cover 로 늘리지 않는다(README 권장).
      왼쪽은 이미지와 같은 남색으로 메우고, 글자 쪽으로 살짝 어둡게 덮어 대비를 지킨다. */
-  background-color: #0b1630;
   background-repeat: no-repeat;
-  background-position: right center;
-  background-size: auto 150%;
   opacity: 0;
   visibility: hidden;
   transition:
@@ -3764,7 +3074,6 @@ summary:active {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, rgba(11, 22, 48, 0.92) 0%, rgba(11, 22, 48, 0.7) 50%, rgba(11, 22, 48, 0) 78%);
   pointer-events: none;
 }
 
@@ -3784,44 +3093,31 @@ summary:active {
 }
 
 .brief-title {
-  color: #f3f6fc;
-  font-size: 16px;
-  font-weight: 800;
   letter-spacing: -0.02em;
 }
 
 .brief-sub {
-  color: #b9c6dd;
-  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
 /* 이전 · 1/4 · 다음 — 풍경 위 오른쪽 아래 작은 알약 */
 .brief-ctrl {
   position: absolute;
-  right: 8px;
-  bottom: 8px;
   z-index: 1;
   display: flex;
   align-items: center;
-  height: 28px;
   border-radius: 999px;
-  background: rgba(5, 10, 23, 0.72);
-  backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
 }
 
 .brief-ctrl button {
   position: relative;
-  width: 28px;
-  height: 28px;
   display: grid;
   place-items: center;
   padding: 0;
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: #e8eefb;
   cursor: pointer;
 }
 
@@ -3829,12 +3125,10 @@ summary:active {
 .brief-ctrl button::after {
   content: '';
   position: absolute;
-  inset: -8px 0;
 }
 
 .brief-count {
   min-width: 26px;
-  color: #c9d4ea;
   font-size: 11px;
   font-weight: 700;
   text-align: center;
@@ -3854,12 +3148,7 @@ summary:active {
   }
 
   .brief-slide {
-    padding-right: 116px;
     padding-left: 12px;
-  }
-
-  .brief-title {
-    font-size: 15px;
   }
 }
 
@@ -3959,7 +3248,6 @@ summary:active {
   padding: 14px;
   border: 1px solid var(--line);
   border-radius: 16px;
-  background: rgba(9, 22, 46, 0.9);
 }
 
 .place-search .search-row {
@@ -3988,10 +3276,6 @@ summary:active {
   overflow-wrap: anywhere;
 }
 
-.search-status .search-error {
-  color: #ffc78e;
-}
-
 .place-search .search-results {
   margin: 12px 0 0;
   max-height: 300px;
@@ -4017,16 +3301,11 @@ summary:active {
 .search-result-action {
   flex: 0 0 auto;
   margin-left: auto;
-  color: #a9caff;
   font-size: 11px;
 }
 
 .hero-date > span:first-child {
   white-space: nowrap;
-}
-
-.hero-updated {
-  min-height: 40px;
 }
 
 .hero-updated::after {
@@ -4068,8 +3347,6 @@ summary:active {
 .week-key {
   display: flex;
   flex: 0 0 auto;
-  gap: 12px;
-  font-size: 12px;
 }
 
 /* 풍경은 온도 비교의 장식. 비·눈 예보에는 해가 있는 이미지를 쓰지 않는다. */
@@ -4085,9 +3362,6 @@ summary:active {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  min-height: 128px;
-  padding: 22px;
-  background: #0b1630;
 }
 
 .tomorrow-heading::before {
@@ -4107,27 +3381,16 @@ summary:active {
   margin: 0 0 10px;
 }
 
-.tomorrow-title p {
-  margin: 0;
-  color: #c8d5e9;
-  font-size: 14px;
-}
-
 .tomorrow-heading .tomorrow-emoji {
   display: grid;
   place-items: center;
   flex: 0 0 auto;
-  width: 58px;
-  height: 58px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 18px;
-  background: rgba(10, 23, 48, 0.55);
 }
 
 .tomorrow-stats {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  padding: 20px 22px;
 }
 
 .tomorrow-stat {
@@ -4143,20 +3406,11 @@ summary:active {
   border-left: 1px solid var(--line);
 }
 
-.tomorrow-stat > span {
-  color: var(--sub);
-  font-size: 12px;
-}
-
 .tomorrow-stat strong {
-  color: var(--text);
-  font-size: 32px;
   line-height: 1.2;
-  letter-spacing: -0.04em;
 }
 
 .tomorrow-stat small {
-  font-size: 12px;
   line-height: 1.5;
 }
 
@@ -4188,7 +3442,6 @@ summary:active {
   margin: 0 -20px 0;
   padding: 12px 20px;
   border-bottom: 1px solid var(--line);
-  background: var(--card);
 }
 
 .settings-head .promo-x {
@@ -4215,7 +3468,6 @@ summary:active {
 .settings-sub-title > svg,
 .settings-time-label > svg {
   flex: 0 0 auto;
-  color: #9cc7ff;
 }
 
 .settings-group > summary:not(:has(small))::after {
@@ -4231,10 +3483,6 @@ summary:active {
   .hero-share-label,
   .search-result-action {
     display: none;
-  }
-
-  .hero-updated {
-    padding-inline: 9px;
   }
 
   .hero-actions {
@@ -4263,33 +3511,13 @@ summary:active {
 
 /* 좁은 화면에서 제목이 길면 두 줄까지 (80px 안에 제목 2줄 + 보조 1줄이 들어간다) */
 .brief-title {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
   line-clamp: 2;
-  white-space: normal;
-  line-height: 1.25;
 }
 
 /* ── 한눈에: 한 줄 결론 + 판정 3칸 (v1.0.76) ──────────────────
    신경 쓸 것만 색, 괜찮은 건 회색 — 눈이 색 있는 칸으로 먼저 간다 */
 .glance-head {
-  margin: 14px 0 10px;
-  color: var(--text);
-  font-size: 19px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.35;
   word-break: keep-all;
-}
-
-.glance {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .glance-tile {
@@ -4315,36 +3543,16 @@ summary:active {
 .glance-tile.tone-alert { --tone: #ff5f5f; }
 
 .glance-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--tone);
-  font-size: 12px;
   font-weight: 700;
 }
 
-.glance-tile.tone-ok .glance-label {
-  color: var(--sub);
-}
-
 .glance-value {
-  color: var(--text);
-  font-size: 17px;
-  font-weight: 800;
-  line-height: 1.25;
   letter-spacing: -0.02em;
   word-break: keep-all;
 }
 
-.glance-tile.tone-ok .glance-value {
-  color: #c3cde0;
-}
-
 .glance-sub {
   margin-top: auto;
-  color: var(--sub);
-  font-size: 11px;
-  line-height: 1.3;
   word-break: keep-all;
 }
 
@@ -4352,18 +3560,12 @@ summary:active {
 .hero-line {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 14px;
-  margin: 14px 0 0;
   padding-top: 12px;
   border-top: 1px solid var(--line);
-  color: var(--sub);
-  font-size: 13px;
 }
 
 .hero-line b {
   margin-left: 3px;
-  color: var(--text);
-  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
@@ -4377,7 +3579,6 @@ summary:active {
   }
 
   .glance-value {
-    font-size: 14px;
     letter-spacing: -0.04em;
   }
 }

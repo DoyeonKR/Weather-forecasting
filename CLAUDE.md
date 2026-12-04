@@ -50,6 +50,8 @@ npx tsc -b && npx eslint . && npx vite build && npm test
 ```
 
 판단 로직(`src/lib/*.ts`)을 바꾸면 `test/` 에 테스트를 더한다.
+화면 값 계산(밤엔 내일 기준 등)은 `lib/appView.ts`, 상태는 `lib/use*.ts` 훅에 둔다. `App.tsx` 에는 이어 붙이기만 한다.
+CSS 는 이미 있는 규칙을 뒤 파일(journal·atmosphere·artwork·charts)에서 덮어쓰지 말고 원래 자리를 고친다 (`test/css-dead.test.mjs` 가 잡는다).
 아이콘은 `src/icons.ts` 에서 가져오고, 새 아이콘·굵기를 쓰면 `node scripts/build-icons.mjs` 를 돌린다 (`'@phosphor-icons/react'` 를 직접 import 하지 않는다).
 
 ## 문체

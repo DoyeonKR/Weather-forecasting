@@ -103,15 +103,11 @@
 .hero-immersive .hero-wind-tag { display: inline-block; margin-left: 6px; padding: 2px 5px; background: #ffffff26; border: 1px solid #ffffff55; border-radius: 5px; font-size: 10px; font-style: normal; }
 .hero-immersive button:focus-visible { outline-color: #fff; }
 @media (max-width: 859px) {
-  .journal-app > .top { padding: 12px 14px; }
   .journal-app .brand { font-size: 19px; }
   .journal-app .top { gap: 8px; }
   .journal-app .gear { width: 38px; height: 38px; }
   .journal-app .loc { min-height: 38px; font-size: 12px; }
-  .hero.hero-immersive { padding: 22px; }
   .hero-immersive .hero-story { display: block; }
-  .hero-immersive .hero-date { margin-bottom: 22px; }
-  .hero-immersive .hero-decision { margin-top: 24px; padding-top: 21px; }
   .hero-immersive .hero-photo { height: 100%; margin: 0; }
   .hero-immersive .hero-photo > img { height: 100%; object-position: 58% center; }
   .motion-label { display: none; }
