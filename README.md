@@ -132,9 +132,20 @@ src/
 │   ├── useBackClose.ts # 창 컴포넌트가 열려 있는 동안 backStack 에 등록하는 훅
 │   ├── nudgeSchedule.ts # 설정 안내 팝업 빈도 (두 번째 방문부터 일주일에 한 번, 세 번까지)
 │   ├── favoriteList.ts # 즐겨찾기 목록 더하기·옮기기·순서 바꾸기 (순수 함수)
-│   ├── units.ts       # 화면 단위 (바람 km/h → m/s)
+│   ├── units.ts       # 화면 단위 (바람 km/h → m/s, 받은 시각 "09:05")
+│   ├── appView.ts     # 메인 화면 값 계산 — 밤엔 내일 기준, 관측 비 우선, 디테일 줄 (순수 함수)
+│   ├── useWeatherLoad.ts # 고른 지역 날씨 받기·캐시 먼저 보여주기·다시 볼 때·재연결 때 새로 받기
+│   ├── usePlaces.ts   # 즐겨찾기·보는 지역·기본 지역·임시 지역 (지우기 되돌리기 포함)
+│   ├── useNotifySetup.ts # 알림 기준 지역·말투를 웹 푸시·앱 알림에 맞추기
+│   ├── usePlaceExtras.ts # 평년·기상특보 받기, 레이더 미리 받기
+│   ├── useWeatherMotion.ts · useToast.ts · useShowTop.ts · useStatsOpen.ts # 작은 화면 상태
+│   ├── jumpTo.ts      # 요약 칸 → 해당 섹션으로 내려가기
 │   └── geo.ts         # geolocation + 역지오코딩
 ├── components/
+│   ├── HeroCard.tsx      # 첫 카드: 지금 기온·한 줄 결론·요약 8칸
+│   ├── PrepCard.tsx      # 오늘(밤엔 내일)의 준비
+│   ├── DetailList.tsx    # 「날씨의 디테일」 접힌 줄들
+│   ├── TopBar.tsx · AppFooter.tsx · BootScreens.tsx · Toast.tsx # 맨 위 줄·바닥글·첫 로딩/실패 화면·알림 한 줄
 │   ├── RadarMap.tsx      # Leaflet 지도 + 실황/예측 타임라인 (지연 로드)
 │   ├── HourlyCard.tsx    # 3시간 간격 약 7일 기온·강수 (가로 스크롤, 하루 전 비교)
 │   ├── Extras.tsx        # 미세먼지 줄·체감 질문·출퇴근·평년·특보 배너
@@ -151,7 +162,8 @@ src/
 │   ├── UpdateBanner.tsx  # 안드로이드 앱 새 버전 카드 (main.tsx 에서 App 바깥에 붙는다)
 │   ├── AppNotifySection.tsx # 설정 > 날씨 알림 — 안드로이드 앱 안에서만 (웹은 Settings 의 웹 푸시 칸)
 │   └── WhenVisible.tsx   # 화면에 들어올 때만 무거운 자식 마운트
-├── App.tsx            # 화면 구성
+├── App.tsx            # 화면 구성 — 위 훅과 조각을 이어 붙이고 순서만 정한다
+├── App.css → journal.css → atmosphere.css → artwork.css → charts.css # 이 순서로 불러온다(뒤가 이긴다). 덮어쓰지 말고 원래 규칙을 고친다
 ├── icons.ts           # 자동 생성 — 앱이 쓰는 Phosphor 아이콘·굵기만 (scripts/build-icons.mjs)
 public/sw.js           # 서비스워커 (캐시 + 푸시 수신 + 구독 갱신)
 supabase/
@@ -224,6 +236,10 @@ node scripts/build-icons.mjs # 아이콘을 새로 쓰거나 굵기를 바꿨을
 
 아이콘은 `'@phosphor-icons/react'` 가 아니라 `src/icons.ts`(`./icons`, `../icons`)에서 가져온다.
 패키지는 아이콘마다 굵기 6종을 통째로 실어 첫 화면 JS 의 절반(162kB)이 아이콘이었다. 생성 파일은 쓰는 아이콘·굵기만 담는다.
+
+CSS 는 `App.css → journal.css → atmosphere.css → artwork.css → charts.css` 순서로 불러온다.
+처음 어두운 화면용 `App.css` 를 밝은 화면으로 바꿀 때 뒤 파일들이 같은 선택자를 덮어써서, 고쳐도 화면이 안 바뀌는 선언이 600곳 가까이 쌓였다(2026-12 정리).
+이미 있는 규칙은 뒤 파일에서 덮어쓰지 말고 원래 자리를 고친다. 덮어써서 안 쓰이게 된 선언은 `npm test`(`test/css-dead.test.mjs`)가 잡는다.
 
 ## 배포
 
