@@ -7,3 +7,8 @@ export function fmtWind(kmh: number): string {
   const v = ms >= 10 ? Math.round(ms) : Math.round(ms * 10) / 10
   return `${v}m/s`
 }
+
+/** 기기 시각 "09:05" (24시간) — 「09:05 기준」처럼 받은 때를 보여줄 때 */
+export function fmtClock(ms: number): string {
+  return new Intl.DateTimeFormat('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false }).format(ms)
+}

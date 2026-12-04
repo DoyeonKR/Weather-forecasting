@@ -20,3 +20,12 @@ test('km/h 를 m/s 로: 10 아래는 소수 한 자리, 10 이상은 정수', ()
   assert.equal(fmtWind(50), '14m/s')
   assert.equal(fmtWind(-3), '0m/s')
 })
+
+test('받은 시각은 24시간 두 자리로', () => {
+  const { fmtClock } = mod.exports
+  const at = (s) => Date.parse(s)
+  // 기기 시간대를 따른다 — 테스트는 시간대와 상관없이 형식만 본다
+  assert.match(fmtClock(at('2026-12-04T09:05:00Z')), /^\d{2}:\d{2}$/)
+  assert.equal(fmtClock(new Date(2026, 11, 4, 9, 5).getTime()), '09:05')
+  assert.equal(fmtClock(new Date(2026, 11, 4, 21, 40).getTime()), '21:40')
+})
