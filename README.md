@@ -16,7 +16,8 @@
 - **미세먼지**: 환경부 등급 + 어제 이맘때 대비 + 나빠지는 시각 (CAMS 모델 값)
 - **출퇴근길·평년 비교**: 출근/퇴근 시각을 하루 전과, 오늘 기온을 최근 10년 이맘때와
 - **내 체감 보정**: "어제 어땠어요?" 답으로 옷차림 추천을 사람마다 조금씩 옮김 (기기에만 저장)
-- **공유 카드**: "어제보다 2° 추워요"를 그림으로 만들어 공유
+- **공유 카드**: "지금은 어제 이맘때보다 4° 추워요"를 색 있는 그림(1080×1350)으로 만들어 카톡·인스타에 공유. 따뜻하면 노을색, 추우면 겨울 하늘색
+- **지역별 페이지·링크 미리보기**: `/c/seoul/` 같은 도시 22곳의 페이지에 그날 아침·낮 기온과 어제 비교를 글·미리보기 그림으로 담는다 (검색 유입용). 공유한 곳이 그 도시면 공유 링크가 그 페이지라 카톡 미리보기에 오늘 숫자가 뜬다
 - **알림**: 아침 브리핑·내일 준비·비 시작 알림(선택), 기상특보 배너. 설정의 기본 지역 기준 (기본 지역을 바꾸면 알림도 따라감).
   안드로이드 앱은 웹 푸시를 못 받아 앱이 직접 아침 브리핑·밤 내일 준비·비 시작·미세먼지·폭염/한파 알림을 띄운다
 - **오늘 vs 어제**: 최고·최저 기온, 강수량, 강수확률을 어제 수치와 ▲▼ 배지로 나란히
@@ -119,6 +120,8 @@ src/
 │   ├── commute.ts     # 출퇴근 시각 비교
 │   ├── normals.ts     # 최근 10년 같은 시기 평균 (ERA5)
 │   ├── share.ts       # 공유 카드 그리기·공유
+│   ├── sharePlace.ts  # 공유 링크 (도시면 /c/<도시>/ 페이지로), 지역 페이지·링크에서 열 지역 읽기
+│   ├── cities.json    # 지역별 페이지를 만드는 도시 22곳 (scripts/build-city-pages.mjs 와 같이 쓴다)
 │   ├── warn.ts        # 기상특보 구역 ↔ 지역 이름 매칭
 │   ├── partners.ts    # 날씨에 맞는 준비물 추천
 │   ├── push.ts        # 웹푸시 구독 (RPC 두 개로만 저장·해제) + 켜 둔 알림의 지역을 기본 지역에 맞추기
@@ -217,9 +220,11 @@ scripts/
 ├── build-icons.mjs            # src/icons.ts 만들기 — 새 아이콘을 쓰면 한 번 돌린다 (test/icons.test.mjs 가 어긋남을 잡는다)
 ├── android-release-notes.sh   # CHANGELOG → 릴리스 노트 (자동·손 릴리스 공통)
 ├── setup-release-secrets.sh   # 서명 키를 저장소 비밀값으로 한 번 등록 (키 있는 PC 에서)
-└── release-android.sh         # 손 릴리스 (Actions 를 못 쓸 때)
+├── release-android.sh         # 손 릴리스 (Actions 를 못 쓸 때)
+├── city-pages.mjs             # 지역별 페이지 HTML·미리보기 그림(SVG)·사이트맵 만드는 순수 함수 (test/city-pages.test.mjs)
+└── build-city-pages.mjs       # npm run build 끝에 돈다 — 날씨 받아 dist/c/<도시>/, dist/og/<도시>.png, dist/sitemap.xml
 .github/workflows/
-├── deploy-pages.yml      # main 머지 → 웹 배포
+├── deploy-pages.yml      # main 머지·하루 세 번(00:10·05:00·12:00 KST) → 웹 배포 (지역 페이지 숫자 새로)
 └── android-release.yml   # main 머지 → 앱 코드가 바뀌었으면 APK 릴리스, PR 에서는 빌드 확인
 ```
 
@@ -245,6 +250,22 @@ CSS 는 `App.css → journal.css → atmosphere.css → artwork.css → charts.c
 
 `main` 브랜치에 push하면 GitHub Actions(`.github/workflows/deploy-pages.yml`)가
 타입 체크, 빌드, GitHub Pages 배포를 자동으로 수행합니다.
+하루 세 번(00:10·05:00·12:00 KST)도 다시 배포한다 — 지역별 페이지(`/c/<도시>/`)의 오늘 숫자와 링크 미리보기 그림을 새로 만들려고.
+앱 코드가 그대로면 번들 이름이 같아 열려 있는 앱은 새로고침되지 않는다(`lib/freshWeb.ts`).
+
+- 빌드 끝에 `scripts/build-city-pages.mjs` 가 Open-Meteo 에서 22개 도시의 어제·오늘 예보를 한 번에 받아 페이지·그림·사이트맵을 만든다.
+  날씨를 못 받으면 숫자 없이, 한글 글꼴(CI 는 `fonts-noto-cjk`)이 없으면 그림 없이 기본 `og-image.png` 로 — 배포는 멈추지 않는다.
+- 도시를 더하거나 빼려면 `src/lib/cities.json` 만 고친다 (slug 는 영어 소문자).
+- **원복**: 일정만 끄려면 `deploy-pages.yml` 의 `schedule:` 세 줄을 지운다 (페이지는 push 때만 새로). 지역 페이지까지 없애려면 `package.json` 의 build 에서 `&& node scripts/build-city-pages.mjs` 를 빼고, 예전 `public/sitemap.xml`(git 기록)을 되살린다.
+
+### 검색 등록 (네이버·구글, 계정 주인이 직접)
+
+1. 네이버 서치어드바이저(searchadvisor.naver.com) → 웹마스터 도구 → 사이트 등록에 `https://doyeonkr.github.io/Weather-forecasting` 입력.
+   소유 확인은 "HTML 파일 업로드"를 고르고 받은 `naverXXXX.html` 을 `public/` 에 넣어 push → 배포 뒤 확인 누름.
+2. 구글 서치 콘솔 → 속성 추가 → **URL 접두어** `https://doyeonkr.github.io/Weather-forecasting/` → "HTML 파일" 방식으로 받은 `googleXXXX.html` 을 `public/` 에 넣어 push.
+3. 두 곳 모두 사이트맵 제출: `https://doyeonkr.github.io/Weather-forecasting/sitemap.xml`
+4. 링크 미리보기 확인: 카카오 개발자 사이트의 "공유 디버거"에 `https://doyeonkr.github.io/Weather-forecasting/c/seoul/` 을 넣어 그림·제목이 오늘 숫자인지 본다 (예전 미리보기가 남아 있으면 거기서 초기화).
+- 원복: `public/` 의 확인 파일을 지우고 각 사이트에서 속성 삭제.
 안드로이드 앱 코드가 바뀌었으면 `.github/workflows/android-release.yml` 이 APK 릴리스도 만듭니다 (아래 "안드로이드 앱").
 
 ## 안드로이드 앱
@@ -382,6 +403,7 @@ cd android && sh ./gradlew assembleDebug   # app/build/outputs/apk/debug/app-deb
 - [x] 시간별 그래프에 어제 곡선 겹쳐 보기 (`HourlyCard` 점선)
 - [x] `compare.ts` 판단 로직 테스트 (`npm test`)
 - [x] 미세먼지 + 어제 대비, 공유 카드, 기능 사용 집계 (v1.0.63)
+- [x] 색 있는 공유 카드, 지역별 검색 페이지·링크 미리보기 (v1.0.122)
 - [x] 내 체감 보정, 출퇴근 비교, 평년 비교 (v1.0.63)
 - [x] 비 시작 알림, 기상특보 배너 (v1.0.63 — 특보는 공공데이터포털 사용 승인 후 동작)
 - [x] `lcc.ts` 투영 변환 테스트

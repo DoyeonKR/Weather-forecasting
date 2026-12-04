@@ -25,6 +25,14 @@ function kstDay(): string {
   return new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10)
 }
 
+/** 방문 기록의 path — 루트 주소에 어디서 왔는지만 붙인다 */
+export function visitPath(pathname: string, search: string): string {
+  const city = /\/c\/[a-z-]+\/?$/.test(pathname)
+  const root = city ? pathname.replace(/c\/[a-z-]+\/?$/, '') : pathname
+  if (new URLSearchParams(search).get('ref') === 'share') return `${root}?ref=share`
+  return city ? `${root}?ref=city` : root
+}
+
 /** 앱 로드 시 1회 호출. 같은 브라우저 세션에서는 중복 기록하지 않음 */
 export function trackVisit(): void {
   try {
@@ -47,8 +55,9 @@ export function trackVisit(): void {
       },
       body: JSON.stringify({
         session_id: visitorId(),
-        // 공유 링크(?ref=share)로 들어온 방문을 셀 수 있게. 정해진 값만 남긴다
-        path: location.pathname + (new URLSearchParams(location.search).get('ref') === 'share' ? '?ref=share' : ''),
+        // 공유 링크(?ref=share)·지역별 검색 페이지(/c/서울/ → ?ref=city)로 들어온 방문을 셀 수 있게. 정해진 값만 남긴다.
+        // 지역 페이지는 주소가 한 단계 깊다 — 서버 쪽에 주소 모양 제한이 있을 수 있어 예전과 같은 모양으로 보낸다.
+        path: visitPath(location.pathname, location.search),
         referrer: document.referrer.slice(0, 200) || null,
         is_pwa: isPwa,
         ua: navigator.userAgent.slice(0, 200),

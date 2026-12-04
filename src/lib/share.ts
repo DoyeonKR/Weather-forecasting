@@ -28,8 +28,9 @@ const FONT = "'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, s
 /** 한 줄 요약 — 카드 제목과 공유 문구에 같이 쓴다 */
 export function headline(delta: number): string {
   const d = Math.round(Math.abs(delta) * 10) / 10
-  if (d < 0.5) return '어제 이 시간과 비슷해요'
-  return delta > 0 ? `어제보다 ${d}° 따뜻해요` : `어제보다 ${d}° 추워요`
+  // 기준(지금 vs 어제 같은 시각)을 문구에 적는다 — 링크 미리보기 그림은 하루 비교라 둘이 헷갈리지 않게
+  if (d < 0.5) return '지금은 어제 이맘때와 비슷해요'
+  return delta > 0 ? `지금은 어제 이맘때보다 ${d}° 따뜻해요` : `지금은 어제 이맘때보다 ${d}° 추워요`
 }
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
@@ -42,6 +43,20 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.closePath()
 }
 
+/** 카드 분위기 — 더 따뜻하면 노을색, 더 추우면 겨울 하늘색, 비슷하면 맑은 파랑 */
+function palette(delta: number): { from: string; to: string; glow: string } {
+  const d = Math.round(Math.abs(delta) * 10) / 10
+  if (d < 0.5) return { from: '#2f6bd8', to: '#59b0ff', glow: 'rgba(255,255,255,0.28)' }
+  return delta > 0
+    ? { from: '#ff5f3a', to: '#ffb63f', glow: 'rgba(255,240,170,0.45)' }
+    : { from: '#1a2a6c', to: '#3f86e6', glow: 'rgba(190,220,255,0.35)' }
+}
+
+/**
+ * 카톡·인스타에 붙일 그림 (1080×1350, 피드 4:5).
+ * 예전 카드는 흰 바탕에 회색 글씨라 대화방에서 눈에 띄지 않았다 → 숫자 하나를 크게, 색으로 따뜻함·추움을 바로 읽게.
+ * 기준을 그림에 적는다("어제 이맘때보다") — 링크 미리보기의 하루 비교와 헷갈리지 않게.
+ */
 export async function drawShareCard(s: ShareInput): Promise<Blob | null> {
   const W = 1080
   const H = 1350
@@ -55,91 +70,121 @@ export async function drawShareCard(s: ShareInput): Promise<Blob | null> {
   } catch {
     // 글꼴을 못 기다려도 기본 글꼴로 그린다
   }
-  const accent = '#292929'
+  const pal = palette(s.delta)
+  const d = Math.round(Math.abs(s.delta) * 10) / 10
+  const same = d < 0.5
 
-  const bg = ctx.createLinearGradient(0, 0, 0, H)
-  bg.addColorStop(0, '#ffffff')
-  bg.addColorStop(1, '#f4f4f2')
+  // 배경: 대각선 그라데이션 + 오른쪽 위 빛
+  const bg = ctx.createLinearGradient(0, 0, W, H)
+  bg.addColorStop(0, pal.from)
+  bg.addColorStop(1, pal.to)
   ctx.fillStyle = bg
   ctx.fillRect(0, 0, W, H)
+  const glow = ctx.createRadialGradient(W - 120, 140, 0, W - 120, 140, 520)
+  glow.addColorStop(0, pal.glow)
+  glow.addColorStop(1, 'rgba(255,255,255,0)')
+  ctx.fillStyle = glow
+  ctx.fillRect(0, 0, W, H)
 
-  ctx.fillStyle = '#666666'
-  ctx.font = `700 40px ${FONT}`
-  ctx.fillText('무능한 날씨예측기', 80, 130)
-  const date = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date())
-  ctx.font = `500 36px ${FONT}`
-  ctx.fillText(`${s.place.slice(0, 18)} · ${date}`, 80, 190)
-
-  // 핵심 한 줄
-  ctx.fillStyle = '#444444'
-  ctx.font = `800 64px ${FONT}`
-  ctx.fillText('지금', 80, 380)
-  ctx.fillStyle = accent
-  const head = headline(s.delta)
-  // 첫 낱말과 나머지 두 줄로. 폭을 넘으면 글씨를 줄인다.
-  const words = head.split(' ')
-  const fit = (text: string, y: number) => {
-    let size = 118
-    ctx.font = `900 ${size}px ${FONT}`
-    while (size > 60 && ctx.measureText(text).width > W - 160) {
-      size -= 6
-      ctx.font = `900 ${size}px ${FONT}`
+  const fitText = (text: string, x: number, y: number, max: number, weight: number, size: number, min: number) => {
+    let sz = size
+    ctx.font = `${weight} ${sz}px ${FONT}`
+    while (sz > min && ctx.measureText(text).width > max) {
+      sz -= 4
+      ctx.font = `${weight} ${sz}px ${FONT}`
     }
-    ctx.fillText(text, 80, y)
+    ctx.fillText(text, x, y)
+    return ctx.measureText(text).width
   }
-  fit(words[0], 520)
-  fit(words.slice(1).join(' '), 660)
 
-  ctx.fillStyle = '#444444'
-  ctx.font = `700 54px ${FONT}`
-  ctx.fillText(`${(Math.round(s.nowTemp * 10) / 10).toFixed(1)}° · ${s.condition}`, 80, 770)
+  // 위: 앱 이름 알약 + 지역·날짜
+  ctx.fillStyle = 'rgba(255,255,255,0.2)'
+  ctx.font = `800 34px ${FONT}`
+  const brand = '무능한 날씨예측기'
+  const bw = ctx.measureText(brand).width + 56
+  roundRect(ctx, 80, 84, bw, 70, 35)
+  ctx.fill()
+  ctx.fillStyle = '#ffffff'
+  ctx.fillText(brand, 108, 132)
+  const date = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date())
+  ctx.fillStyle = 'rgba(255,255,255,0.92)'
+  fitText(s.place, 80, 252, W - 160, 800, 60, 36)
+  ctx.fillStyle = 'rgba(255,255,255,0.78)'
+  ctx.font = `600 36px ${FONT}`
+  ctx.fillText(date, 80, 310)
 
-  // 오늘 vs 어제 범위 막대 (같은 눈금)
+  // 가운데: 기준 + 큰 숫자 + 말
+  ctx.fillStyle = 'rgba(255,255,255,0.85)'
+  ctx.font = `700 50px ${FONT}`
+  ctx.fillText(same ? '지금은 어제 이맘때와' : '지금은 어제 이맘때보다', 80, 450)
+  ctx.fillStyle = '#ffffff'
+  if (same) {
+    fitText('비슷해요', 76, 640, W - 160, 900, 190, 100)
+  } else {
+    ctx.font = `900 250px ${FONT}`
+    const num = `${d.toFixed(1)}°`
+    ctx.fillText(num, 70, 680)
+    const nw = ctx.measureText(num).width
+    // 숫자 옆 화살표 (오르면 위, 내리면 아래)
+    const ax = 70 + nw + 70
+    const up = s.delta > 0
+    const top = 480
+    const bot = 660
+    const tip = up ? top : bot
+    ctx.beginPath()
+    ctx.moveTo(ax, up ? bot : top)
+    ctx.lineTo(ax, tip)
+    ctx.moveTo(ax - 48, up ? tip + 52 : tip - 52)
+    ctx.lineTo(ax, tip)
+    ctx.lineTo(ax + 48, up ? tip + 52 : tip - 52)
+    ctx.lineWidth = 22
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+    ctx.strokeStyle = '#ffffff'
+    ctx.stroke()
+    fitText(up ? '따뜻해요' : '추워요', 80, 800, W - 160, 900, 120, 70)
+  }
+
+  // 아래 흰 카드: 지금 기온 + 오늘·어제 범위 + 챙길 것
+  const cy = 880
+  ctx.fillStyle = 'rgba(255,255,255,0.95)'
+  roundRect(ctx, 60, cy, W - 120, 390, 44)
+  ctx.fill()
+  ctx.fillStyle = '#1d2433'
+  fitText(`지금 ${(Math.round(s.nowTemp * 10) / 10).toFixed(1)}° · ${s.condition}${s.air ? ` · 미세먼지 ${s.air}` : ''}`, 110, cy + 82, W - 220, 800, 46, 32)
+
   const lo = Math.floor(Math.min(s.today.tmin, s.yesterday.tmin)) - 1
   const hi = Math.ceil(Math.max(s.today.tmax, s.yesterday.tmax)) + 1
-  const bx = 300
-  const bw = W - bx - 270
-  const xOf = (t: number) => bx + ((t - lo) / (hi - lo)) * bw
+  const bx = 230
+  const barW = W - bx - 290
+  const xOf = (t: number) => bx + ((t - lo) / Math.max(1, hi - lo)) * barW
   const rows: [string, { tmin: number; tmax: number }, string][] = [
-    ['오늘', s.today, accent],
-    ['어제', s.yesterday, '#aaaaaa'],
+    ['오늘', s.today, pal.from],
+    ['어제', s.yesterday, '#b8c0cc'],
   ]
   rows.forEach(([name, r, color], k) => {
-    const y = 900 + k * 120
-    ctx.fillStyle = '#555555'
-    ctx.font = `700 42px ${FONT}`
-    ctx.fillText(name, 80, y + 14)
-    ctx.fillStyle = '#e5e5e1'
-    roundRect(ctx, bx, y - 18, bw, 36, 18)
+    const y = cy + 170 + k * 84
+    ctx.fillStyle = '#4a5363'
+    ctx.font = `800 38px ${FONT}`
+    ctx.fillText(name, 110, y + 13)
+    ctx.fillStyle = '#eceff3'
+    roundRect(ctx, bx, y - 17, barW, 34, 17)
     ctx.fill()
     ctx.fillStyle = color
-    roundRect(ctx, xOf(r.tmin), y - 18, Math.max(xOf(r.tmax) - xOf(r.tmin), 36), 36, 18)
+    roundRect(ctx, xOf(r.tmin), y - 17, Math.max(xOf(r.tmax) - xOf(r.tmin), 34), 34, 17)
     ctx.fill()
-    ctx.fillStyle = '#444444'
-    ctx.font = `700 38px ${FONT}`
-    ctx.fillText(`${Math.round(r.tmin)}°~${Math.round(r.tmax)}°`, bx + bw + 24, y + 14)
+    ctx.fillStyle = '#1d2433'
+    ctx.font = `800 36px ${FONT}`
+    ctx.fillText(`${Math.round(r.tmin)}° ~ ${Math.round(r.tmax)}°`, bx + barW + 26, y + 13)
   })
-
   if (s.tip) {
-    ctx.fillStyle = accent
-    let size = 44
-    ctx.font = `800 ${size}px ${FONT}`
-    while (size > 30 && ctx.measureText(s.tip).width > W - 160) {
-      size -= 2
-      ctx.font = `800 ${size}px ${FONT}`
-    }
-    ctx.fillText(s.tip, 80, 1130)
+    ctx.fillStyle = '#1d2433'
+    fitText(s.tip, 110, cy + 345, W - 220, 800, 40, 28)
   }
 
-  if (s.air) {
-    ctx.fillStyle = '#555555'
-    ctx.font = `600 38px ${FONT}`
-    ctx.fillText(`미세먼지 ${s.air}`, 80, 1195)
-  }
-
-  ctx.fillStyle = '#666666'
-  ctx.font = `500 32px ${FONT}`
-  ctx.fillText('doyeonkr.github.io/Weather-forecasting', 80, 1270)
+  ctx.fillStyle = 'rgba(255,255,255,0.9)'
+  ctx.font = `600 30px ${FONT}`
+  ctx.fillText('어제와 비교해 주는 날씨 · doyeonkr.github.io/Weather-forecasting', 80, 1318)
 
   return await new Promise((resolve) => cv.toBlob((b) => resolve(b), 'image/png'))
 }
@@ -151,9 +196,9 @@ export async function shareCompare(
 ): Promise<ShareResult> {
   const shareUrl =
     s.lat !== undefined && s.lon !== undefined
-      ? buildShareUrl({ lat: s.lat, lon: s.lon, name: s.place })
+      ? buildShareUrl({ lat: s.lat, lon: s.lon, name: s.place }, new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10).replace(/-/g, ''))
       : SHARE_URL
-  const text = `${s.place} ${headline(s.delta)} (지금 ${Math.round(s.nowTemp)}°, ${s.condition})`
+  const text = `${s.place}, ${headline(s.delta)} (지금 ${Math.round(s.nowTemp)}°, ${s.condition})`
   const blob = await drawShareCard(s).catch(() => null)
   const file = blob ? new File([blob], 'eojeboda-today.png', { type: 'image/png' }) : null
   try {

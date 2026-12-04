@@ -2,13 +2,14 @@
 import { useState, type Dispatch, type SetStateAction } from 'react'
 import { addPlace, movePlace, reorderPlaces } from './favoriteList'
 import { loadFavorites, loadHome, saveFavorites, saveHome, type Place } from './places'
-import { parseSharedPlace } from './sharePlace'
+import { cityFromPage, parseSharedPlace } from './sharePlace'
 import type { ToastMsg } from './useToast'
 
 export function usePlaces(setToast: Dispatch<SetStateAction<ToastMsg | null>>) {
   const [favorites, setFavorites] = useState<Place[]>(loadFavorites)
   /** 공유 링크(?lat=...&lon=...&place=...)로 들어온 임시 장소 */
-  const [initialShared] = useState<Place | null>(() => parseSharedPlace(location.search))
+  // 공유 링크의 지역이 먼저, 없으면 지역별 검색 페이지(/c/서울/ 등)의 도시
+  const [initialShared] = useState<Place | null>(() => parseSharedPlace(location.search) ?? cityFromPage(document))
   const [selectedId, setSelectedId] = useState<string>(() => {
     if (initialShared) return initialShared.id
     const home = loadHome()
