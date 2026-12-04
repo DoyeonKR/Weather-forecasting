@@ -46,7 +46,7 @@ test('판정 3칸은 한 줄 결론과 같은 값, 어제·내일은 짧은 값'
   assert.equal(s.hourly.value, '필요 없음')
   assert.equal(s.prep.value, '코트·패딩')
   assert.deepEqual([s.air.value, s.air.tone], ['나쁨', 'warn'])
-  assert.deepEqual([s.compare.value, s.compare.tone], ['7° 추워요', 'cold'])
+  assert.deepEqual([s.compare.value, s.compare.tone], ['6.6° 추워요', 'cold'])
   assert.equal(s.tomorrow.value, '12°')
   assert.equal(build({ wx: wx({ nowTemp: 8.5 }) }).compare.value, '비슷해요')
 })

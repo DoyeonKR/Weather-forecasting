@@ -12,5 +12,6 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AppNotify.class);
         super.onCreate(savedInstanceState);
         ExternalWindows.install(getBridge()); // 쿠팡 광고 등 "새 창" 링크를 쿠팡 앱·브라우저로
+        BackToWeb.install(this, getBridge()); // 뒤로가기는 열린 창(설정·검색 등)부터 닫는다
     }
 }

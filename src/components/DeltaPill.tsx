@@ -1,6 +1,6 @@
 // 온도 차이 배지 — 글자 기호(▲▼↘) 대신 아이콘 + 숫자를 옅은 색 알약에 담는다.
 // 따뜻해지면 주황, 쌀쌀해지면 파랑, 거의 같으면 회색 "비슷".
-import { ArrowDown, ArrowUp } from '@phosphor-icons/react'
+import { ArrowDown, ArrowUp } from '../icons'
 
 export default function DeltaPill({
   delta,

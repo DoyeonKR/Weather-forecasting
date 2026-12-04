@@ -1,5 +1,5 @@
 // 값만 받아 그리는 예보 카드 세 장 — App.tsx 에서 그대로 옮겼다 (동작·마크업 변화 없음)
-import { Drop, ThermometerSimple, Warning, Wind } from '@phosphor-icons/react'
+import { Drop, ThermometerSimple, Warning, Wind } from '../icons'
 import { PrecipCompare, TempRangeBars, WindCompare } from './CompareGraphic'
 import { NormalLine } from './Extras'
 import DeltaPill from './DeltaPill'

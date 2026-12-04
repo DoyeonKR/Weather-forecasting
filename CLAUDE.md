@@ -33,6 +33,7 @@
 - 알림 문구·기준은 두 곳에 있다: 서버 `supabase/functions/weather-push`(웹 푸시)와 앱 `android/.../notify/Brief.java`·`Conditions.java`(앱 알림). 하나를 바꾸면 다른 하나도 같이 바꾸고 `BriefTest`·`ConditionsTest` 를 고친다.
   서버 함수는 이 저장소에서 배포되지 않는다 (Supabase 배포는 사용자가 따로) — 바꿨으면 배포가 필요하다고 알린다.
 - `persona.ts` 를 바꾸면 `node scripts/export-persona-lines.mjs` 로 `res/raw/persona_lines.json` 을 다시 만든다 (`test/persona-lines.test.mjs` 가 잡는다).
+- 창(모달·시트·전체 화면)을 새로 만들면 `useBackClose(open, close)` 를 건다. 안 걸면 안드로이드 뒤로가기가 그 창 대신 앱을 닫는다.
 - 앱 알림 기준 지역은 웹의 `pushPlace`(기본 지역). 위젯 지역(`WidgetBridge.setPlace`, 보고 있는 곳)을 알림에 쓰지 않는다.
 - `USE_EXACT_ALARM`·`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` 는 APK 직접 배포라서 쓴다. Play 스토어에 올리는 작업이면 먼저 이 권한 문제를 사용자에게 알린다.
 
@@ -49,6 +50,7 @@ npx tsc -b && npx eslint . && npx vite build && npm test
 ```
 
 판단 로직(`src/lib/*.ts`)을 바꾸면 `test/` 에 테스트를 더한다.
+아이콘은 `src/icons.ts` 에서 가져오고, 새 아이콘·굵기를 쓰면 `node scripts/build-icons.mjs` 를 돌린다 (`'@phosphor-icons/react'` 를 직접 import 하지 않는다).
 
 ## 문체
 

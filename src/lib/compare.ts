@@ -1,4 +1,5 @@
 // 순수 비교 로직 — API 의존 없음(테스트 가능)
+import { fmtWind } from './units'
 
 /** 하루 요약 통계 */
 export interface DayStats {
@@ -18,11 +19,15 @@ export function round1(n: number): number {
   return Math.round(n * 10) / 10
 }
 
-/** 온도 차이를 문장으로. delta = 기준일 - 비교일 (양수면 기준일이 더 높음) */
-export function deltaText(delta: number): string {
+/**
+ * 지금 vs 어제 같은 시각을 짧게: "6.6° 추워요" · "1.2° 따뜻해요" · "비슷해요".
+ * 요약 칸·「어제와 비교」 줄·위 브리핑 띠가 모두 이걸 써서 같은 숫자·같은 말로 보인다
+ * (예전엔 칸은 "7° 추워요", 줄은 "6.6° 낮아요", 띠는 "6.6° 쌀쌀해요"였다).
+ */
+export function warmerText(delta: number): string {
   const d = round1(delta)
   if (Math.abs(d) < 0.5) return '비슷해요'
-  return d > 0 ? `${d}° 높아요` : `${Math.abs(d)}° 낮아요`
+  return `${Math.abs(d).toFixed(1)}° ${d > 0 ? '따뜻해요' : '추워요'}`
 }
 
 /** 지금 기온 vs 어제 같은 시각 헤드라인 */
@@ -142,9 +147,9 @@ export function funTips(opts: {
   else if (strongWind) {
     // 비가 안 오는데 우비를 권하면 이상하고, 비가 오면 아래 우산 팁과 정면으로 부딪힌다
     if (rainsToday)
-      add('💨', '강풍, 우산 대신 우비', `바람이 매우 강한 날이에요(순간 최대 ${Math.round(gust || wind)}km/h). 비도 오는데 우산은 뒤집히기 십상이라 우비나 방수 겉옷이 낫습니다. 간판이나 떨어지는 물건도 조심하세요.`, 0)
+      add('💨', '강풍, 우산 대신 우비', `바람이 매우 강한 날이에요(순간 최대 ${fmtWind(gust || wind)}). 비도 오는데 우산은 뒤집히기 십상이라 우비나 방수 겉옷이 낫습니다. 간판이나 떨어지는 물건도 조심하세요.`, 0)
     else
-      add('💨', '강풍 주의', `바람이 매우 강한 날이에요(순간 최대 ${Math.round(gust || wind)}km/h). 모자나 가벼운 짐은 날아가기 쉽고, 간판이나 떨어지는 물건도 조심하세요. 자전거나 킥보드는 오늘만 쉬어가세요.`, 0)
+      add('💨', '강풍 주의', `바람이 매우 강한 날이에요(순간 최대 ${fmtWind(gust || wind)}). 모자나 가벼운 짐은 날아가기 쉽고, 간판이나 떨어지는 물건도 조심하세요. 자전거나 킥보드는 오늘만 쉬어가세요.`, 0)
   }
 
   // ── 2순위: 비 (확률·양 구간별, 호우와 강풍은 위에서 처리됨)
@@ -205,7 +210,7 @@ export function funTips(opts: {
   if (today.tmax - today.tmin >= 12 && today.tmax >= 20)
     add('🌅', '일교차 큼, 레이어드', `아침 ${round1(today.tmin)}°, 낮 ${round1(today.tmax)}°로 일교차가 커요. 입고 벗기 쉬운 레이어드로 나가면 하루 종일 편합니다.`, 3)
   if (wind >= 25 && wind < 40 && gust < 60)
-    add('🍃', '바람막이 추천', `바람이 제법 부는 날이에요(최대 ${Math.round(wind)}km/h). 얇은 옷은 바람에 뚫리니 바람막이가 든든하고, 체감온도는 숫자보다 낮게 느껴집니다.`, 3)
+    add('🍃', '바람막이 추천', `바람이 제법 부는 날이에요(최대 ${fmtWind(wind)}). 얇은 옷은 바람에 뚫리니 바람막이가 든든하고, 체감온도는 숫자보다 낮게 느껴집니다.`, 3)
 
   // ── 6순위: 자외선
   if (uvMax !== null) {

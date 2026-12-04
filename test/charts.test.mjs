@@ -29,10 +29,10 @@ test('강수량 0은 작은 막대도 그리지 않고 실제 강수만 그린�
   assert.ok(!wet.includes('class="precip-bar yesterday"'))
 })
 
-test('풍속 자료 없음과 0km/h를 구별하고 빈 막대를 그리지 않는다', () => {
+test('풍속 자료 없음과 0m/s를 구별하고 빈 막대를 그리지 않는다', () => {
   const html = render(WindCompare, { today: stats, yesterday: { ...stats, windMax: 0, gustMax: 0 } })
   assert.ok(html.includes('자료 없음'))
-  assert.ok(html.includes('0km/h · 돌풍 0'))
+  assert.ok(html.includes('0m/s · 돌풍 0m/s'))
   assert.ok(!html.includes('class="precip-bar'))
 })
 

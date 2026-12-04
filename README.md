@@ -30,6 +30,7 @@
 - **PWA**: 홈 화면에 설치하면 전체화면 앱처럼 실행
 - **안드로이드 앱 + 홈 화면 위젯 4종**: 「오늘 날씨」(크기별 판 전환), 4×2 「주간 날씨」(4일치 예보), 2×1 「간편 날씨」(기온·어제 비교 칩·동네), 4×1 「한 줄 날씨」(기온·어제 비교·최고/최저·비 소식). 날씨·낮밤에 따라 배경이 바뀌며 30분마다 갱신
 - **앱 안 업데이트**: 새 버전이 나오면 앱 아래에 카드가 뜨고 눌러서 바로 설치
+- **뒤로가기**: 안드로이드 앱에서 설정·검색·공유·레이더 크게 보기가 열려 있으면 뒤로가기가 그 창부터 닫는다 (열린 창이 없을 때만 앱 닫기)
 
 ## 기술 스택
 
@@ -127,6 +128,11 @@ src/
 │   ├── appUpdate.ts   # 안드로이드 앱 안에서만: 새 버전 확인(GitHub 릴리스)·설치 요청
 │   ├── appNotify.ts   # 안드로이드 앱 안에서만: 앱이 직접 띄우는 날씨 알림 켜기·끄기·지역/말투/시간 넘기기·테스트
 │   ├── freshWeb.ts    # 새 배포가 있으면 다시 불러오기 (앱은 뒤로 보냈다 열어도 예전 코드를 쓴다)
+│   ├── backStack.ts   # 안드로이드 뒤로가기 → 맨 위에 열린 창부터 닫기 (앱 BackToWeb 이 window.eojebodaBack() 을 부른다)
+│   ├── useBackClose.ts # 창 컴포넌트가 열려 있는 동안 backStack 에 등록하는 훅
+│   ├── nudgeSchedule.ts # 설정 안내 팝업 빈도 (두 번째 방문부터 일주일에 한 번, 세 번까지)
+│   ├── favoriteList.ts # 즐겨찾기 목록 더하기·옮기기·순서 바꾸기 (순수 함수)
+│   ├── units.ts       # 화면 단위 (바람 km/h → m/s)
 │   └── geo.ts         # geolocation + 역지오코딩
 ├── components/
 │   ├── RadarMap.tsx      # Leaflet 지도 + 실황/예측 타임라인 (지연 로드)
@@ -146,11 +152,12 @@ src/
 │   ├── AppNotifySection.tsx # 설정 > 날씨 알림 — 안드로이드 앱 안에서만 (웹은 Settings 의 웹 푸시 칸)
 │   └── WhenVisible.tsx   # 화면에 들어올 때만 무거운 자식 마운트
 ├── App.tsx            # 화면 구성
+├── icons.ts           # 자동 생성 — 앱이 쓰는 Phosphor 아이콘·굵기만 (scripts/build-icons.mjs)
 public/sw.js           # 서비스워커 (캐시 + 푸시 수신 + 구독 갱신)
 supabase/
 ├── sql/
 │   ├── weather_push_subs.sql  # 구독 테이블 스키마와 접근 함수 (+ 비 알림)
-│   └── weather_events.sql     # 기능 사용 집계 테이블
+│   └── weather_events.sql     # 기능 사용 집계 테이블 + #stats 요약 함수 (v1.0.120: 날씨 받기 실패와 우회 성공을 나눠 센다 — SQL 편집기에서 한 번 실행)
 ├── functions/
 │   ├── kma-ncst/      # 기상청 초단기실황 프록시
 │   ├── kma-warn/      # 기상청 특보 발효 현황 프록시 (특보 서비스 사용 승인 필요)
@@ -163,6 +170,7 @@ native-shell/          # 사이트에 못 닿을 때 앱이 보여줄 안내 한
 android/app/src/
 ├── main/java/com/doyeonkr/weather/
 │   ├── MainActivity.java          # 플러그인 등록
+│   ├── BackToWeb.java             # 뒤로가기를 먼저 웹에 묻는다 — 열린 창이 있으면 그 창만 닫고, 없으면 앱 닫기 (BackToWebTest)
 │   ├── WidgetBridge.java          # 웹 ↔ 위젯 (동네 넘기기, 위젯 추가 창)
 │   ├── AppUpdate.java             # 앱 안 업데이트 (받기 → 확인 → 설치)
 │   ├── UpdateResultReceiver.java  # 설치 결과 (확인 창 띄우기, 실패 안내)
@@ -194,6 +202,7 @@ android/app/src/
 └── debug/  # 디버그 빌드에만: 위젯 미리보기 화면, 업데이트 시험용 설정
 scripts/
 ├── export-persona-lines.mjs   # persona.ts → 앱 알림 말투 문구 (test/persona-lines.test.mjs 가 어긋남을 잡는다)
+├── build-icons.mjs            # src/icons.ts 만들기 — 새 아이콘을 쓰면 한 번 돌린다 (test/icons.test.mjs 가 어긋남을 잡는다)
 ├── android-release-notes.sh   # CHANGELOG → 릴리스 노트 (자동·손 릴리스 공통)
 ├── setup-release-secrets.sh   # 서명 키를 저장소 비밀값으로 한 번 등록 (키 있는 PC 에서)
 └── release-android.sh         # 손 릴리스 (Actions 를 못 쓸 때)
@@ -210,7 +219,11 @@ npm run dev      # http://localhost:5173/Weather-forecasting/
 npm run build    # 프로덕션 빌드 (dist/)
 npm run typecheck # 타입 체크 (tsc -b, 루트 tsconfig 는 files:[] 라 --noEmit 만으로는 0개를 본다)
 npm test         # 판단 로직 테스트
+node scripts/build-icons.mjs # 아이콘을 새로 쓰거나 굵기를 바꿨을 때 src/icons.ts 다시 만들기
 ```
+
+아이콘은 `'@phosphor-icons/react'` 가 아니라 `src/icons.ts`(`./icons`, `../icons`)에서 가져온다.
+패키지는 아이콘마다 굵기 6종을 통째로 실어 첫 화면 JS 의 절반(162kB)이 아이콘이었다. 생성 파일은 쓰는 아이콘·굵기만 담는다.
 
 ## 배포
 

@@ -49,7 +49,7 @@
 .journal-app > .top > .top-right { flex: 0 0 auto; margin-left: auto; }
 .journal-app button.visitors.err { font: inherit; font-size: 11px; line-height: 1.5; color: #555; max-width: 100%; }
 .journal-app .placebar-toolbar > .search-toggle, .journal-app .chip.ghost { background: #fffffff2; border-color: #ffffffa6; }
-.journal-app .fallback-note, .journal-app .fallback-note.compact, .journal-app .star-add { background: #ffffffe8; }
+.journal-app .star-add { background: #ffffffe8; }
 .journal-app > .foot { background: #fffffff2; padding: 26px; border: 1px solid #ffffff80; border-radius: 16px; }
 .brief-bar { background: transparent; }
 
@@ -237,7 +237,6 @@
   .journal-app > .top .gear { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
   .journal-app > .top .visitors { margin-top: 0; }
   .journal-app .placebar { gap: 8px; margin-bottom: 8px; }
-  .journal-app .fallback-note.compact { display: none; }
   .summary-tile { min-height: 78px; padding-block: 7px; gap: 3px; }
   .summary-icon { width: 26px; height: 26px; }
 }

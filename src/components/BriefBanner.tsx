@@ -1,4 +1,5 @@
-// 상단 날씨 브리핑 띠 — 뉴스레터처럼 짧은 카드가 한 장씩 돈다. 스크롤해도 화면 위에 붙어 있다.
+// 상단 날씨 브리핑 띠 — 뉴스레터처럼 짧은 카드가 한 장씩 돈다. 화면 위에 붙어 있다가,
+// 아래로 읽어 내려가는 동안에는 위로 치워 본문을 가리지 않고 위로 올리면 다시 나온다.
 // .shell 에는 overflow: hidden 이 있어 안쪽 sticky 는 믿을 수 없다 → .shell 바깥에서 position: fixed,
 // 본문은 .shell.has-brief 가 배너 높이 + 안전 영역만큼 내려간다 (App.css).
 //
@@ -7,7 +8,7 @@
 //  · 탭이 숨겨졌을 때, 마우스를 올렸거나 키보드 포커스가 배너 안에 있을 때 (WCAG 2.2.2)
 // 자동으로 넘어가는 동안에는 낭독하지 않는다(aria-live off). 손으로 넘기면 polite 로 읽는다.
 import { useEffect, useRef, useState, type TouchEvent } from 'react'
-import { CaretLeft, CaretRight } from '@phosphor-icons/react'
+import { CaretLeft, CaretRight } from '../icons'
 import { alertBrief, buildBriefs } from '../lib/brief'
 import { todayAhead } from '../lib/ahead'
 import type { Persona } from '../../supabase/functions/_shared/persona.ts'
@@ -47,8 +48,19 @@ export default function BriefBanner({
 }) {
   const [idx, setIdx] = useState(0)
   const [compact, setCompact] = useState(() => window.scrollY > 100)
+  // 내려 읽는 동안에는 띠를 위로 치워 그래프·주간 목록을 가리지 않는다. 조금이라도 올리면 다시 내려온다.
+  const [away, setAway] = useState(false)
   useEffect(() => {
-    const onScroll = () => setCompact(window.scrollY > 100)
+    let lastY = window.scrollY
+    const onScroll = () => {
+      const y = window.scrollY
+      setCompact(y > 100)
+      if (y < 160) setAway(false)
+      else if (y > lastY + 6) setAway(true)
+      else if (y < lastY - 6) setAway(false)
+      else return // 아주 작은 흔들림은 무시하고 기준도 그대로 둔다
+      lastY = y
+    }
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
@@ -118,7 +130,7 @@ export default function BriefBanner({
   }
 
   return (
-    <div className={`brief-bar ${compact ? 'compact' : ''}`}>
+    <div className={`brief-bar ${compact ? 'compact' : ''} ${away && !holding ? 'away' : ''}`}>
       <section
         className="brief"
         role="region"

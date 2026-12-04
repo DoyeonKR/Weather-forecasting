@@ -1,7 +1,7 @@
 // 안드로이드 앱 안에서만: 새 버전이 나오면 화면 아래에 작은 카드로 알린다 (lib/appUpdate.ts).
 // 1.0.108 부터는 앱이 직접 받아 설치 창을 띄우고, 그 전 앱은 브라우저에서 APK 를 받게 한다.
 import { useEffect, useState } from 'react'
-import { ArrowCircleUp, X } from '@phosphor-icons/react'
+import { ArrowCircleUp, X } from '../icons'
 import { canSelfUpdate, checkForUpdate, dismissUpdate, installUpdate, type InstallStatus, type Latest } from '../lib/appUpdate'
 import { APK_URL } from '../lib/nativeWidget'
 import { trackEvent } from '../lib/track'

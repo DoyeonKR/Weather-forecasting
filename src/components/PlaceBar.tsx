@@ -1,9 +1,10 @@
 // 위치 바 — 항상 보이는 동네 검색 + 현재 위치/즐겨찾기 칩
 import { useEffect, useRef, useState } from 'react'
-import { ArrowClockwise, CaretLeft, CaretRight, Crosshair, MapPin, Star, X } from '@phosphor-icons/react'
+import { ArrowClockwise, CaretLeft, CaretRight, Crosshair, MapPin, Star, X } from '../icons'
 import { searchPlaces, type Place } from '../lib/places'
 import { useLongPressReorder } from '../lib/reorder'
 import { trackEvent } from '../lib/track'
+import { useBackClose } from '../lib/useBackClose'
 
 interface Props {
   favorites: Place[]
@@ -19,6 +20,8 @@ interface Props {
   onReorder: (ids: string[]) => void
   /** 값이 바뀔 때마다 검색창을 열고 입력 커서를 둔다 (헤더의 지역 버튼) */
   openSearchSignal?: number
+  /** 위치를 몰라 서울 기본 위치를 보고 있다 → 「현재 위치」 칩이 「내 위치 켜기」로 바뀐다 */
+  needLocation?: boolean
 }
 
 export default function PlaceBar({
@@ -30,6 +33,7 @@ export default function PlaceBar({
   onMove,
   onReorder,
   openSearchSignal = 0,
+  needLocation = false,
 }: Props) {
   const chipReorder = useLongPressReorder<string>({
     order: favorites.map((f) => f.id),
@@ -44,6 +48,7 @@ export default function PlaceBar({
   const [searchedQuery, setSearchedQuery] = useState('')
   const [editMode, setEditMode] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
+  useBackClose(searchOpen, () => closeSearch())
   const inputRef = useRef<HTMLInputElement>(null)
   const focusOnOpen = useRef(false)
   const searchSeq = useRef(0)
@@ -108,13 +113,15 @@ export default function PlaceBar({
         aria-label="위치 선택"
         {...chipReorder.handlers}
       >
+        {/* 위치를 몰라 서울을 보고 있으면 "현재 위치"가 켜진 것처럼 보이면 안 된다 — 누르면 위치를 묻는다 */}
         <button
           type="button"
-          aria-pressed={selectedId === 'current'}
-          className={`chip ${selectedId === 'current' ? 'on' : ''}`}
+          aria-pressed={needLocation ? undefined : selectedId === 'current'}
+          aria-label={needLocation ? '지금은 서울 기본 위치예요. 눌러서 내 위치로 보기' : undefined}
+          className={`chip ${needLocation ? 'need-loc' : selectedId === 'current' ? 'on' : ''}`}
           onClick={() => onSelect('current')}
         >
-          <Crosshair size={17} weight="bold" aria-hidden /> 현재 위치
+          <Crosshair size={17} weight="bold" aria-hidden /> {needLocation ? '내 위치 켜기' : '현재 위치'}
         </button>
         {favorites.map((p) => (
           <span

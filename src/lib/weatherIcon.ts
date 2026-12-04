@@ -1,6 +1,6 @@
 // 날씨 라벨 → 선형 아이콘. 메인·시간대·주간·내일이 같은 그림을 쓰도록 한 곳에 둔다.
 import type { ComponentType } from 'react'
-import { Cloud, CloudFog, CloudLightning, CloudRain, CloudSun, MoonStars, Snowflake, Sun } from '@phosphor-icons/react'
+import { Cloud, CloudFog, CloudLightning, CloudRain, CloudSun, MoonStars, Snowflake, Sun } from '../icons'
 
 export type UiIcon = ComponentType<{
   size?: number

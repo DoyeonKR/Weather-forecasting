@@ -1,8 +1,9 @@
 // 공유 시트 — 기기 공유 창을 못 쓰는 환경(앱 안 브라우저·일부 데스크톱)에서
 // 파일을 몰래 내려받는 대신 그림을 화면에 보여준다. 길게 눌러 저장하거나 버튼으로 저장·복사한다.
 import { useEffect, useRef, useState } from 'react'
-import { X } from '@phosphor-icons/react'
+import { X } from '../icons'
 import { SHARE_URL } from '../lib/share'
+import { useBackClose } from '../lib/useBackClose'
 
 /** 클립보드 API 가 없거나 막힌 곳(WebView)에서도 복사되게 예전 방식으로 한 번 더 */
 async function copyText(text: string): Promise<boolean> {
@@ -48,6 +49,7 @@ export default function ShareSheet({
   const [manual, setManual] = useState(false)
   const panelRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef(onClose)
+  useBackClose(true, () => closeRef.current())
   closeRef.current = onClose
 
   useEffect(() => {
