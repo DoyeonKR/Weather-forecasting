@@ -1,382 +1,99 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import {
-  ArrowClockwise,
-  CalendarBlank,
-  MapTrifold,
-  ArrowUp,
-  ArrowsLeftRight,
-  Backpack,
-  CaretUp,
-  CaretDown,
-  CloudFog,
-  CloudSun,
-  Drop,
-  Hoodie,
-  Leaf,
-  MapPin,
-  Pause,
-  Play,
-  ShareNetwork,
-  DownloadSimple,
-  Star,
-  Sun,
-  SunHorizon,
-  Sunglasses,
-  TShirt,
-  Umbrella,
-  WifiSlash,
-  Wind,
-  ChatCircleDots,
-  EnvelopeSimple,
-  Eye,
-} from './icons'
-import { locate, type Located } from './lib/geo'
-import { iconTone, weatherIcon, type UiIcon } from './lib/weatherIcon'
-import { loadLast, saveLast } from './lib/lastWeather'
-import { FetchFail } from './lib/http'
-import { parseSharedPlace } from './lib/sharePlace'
-import { themeMetaColor } from './lib/themeColor'
-import { todayAhead, yesterdaySameWindow } from './lib/ahead'
-import { buildGlance } from './lib/glance'
-import { getPushAlerts, readPersonaSync, syncNotifyPlace } from './lib/push'
-import { notifyPlace, type NotifyPlace } from './lib/notifyPlace'
-import { syncAppNotify } from './lib/appNotify'
-import { useVoice } from './lib/useVoice'
-import type { Persona } from '../supabase/functions/_shared/persona.ts'
-import { buildSummary, type SummaryTarget } from './lib/summary'
-import { buildWeatherScene, loadWeatherMotion, observedSceneCode, saveWeatherMotion } from './lib/weatherScene'
-import { sunImpact, type Impact } from './lib/impact'
-import { fmtWind } from './lib/units'
-import { addPlace, movePlace, reorderPlaces } from './lib/favoriteList'
-import { detectInApp } from './lib/inapp'
-import { APK_URL, showApkDownload, syncWidgetPlace } from './lib/nativeWidget'
-import { GRADE_LABEL, fetchAir, type AirNow } from './lib/air'
-import { answeredToday, loadFeel, resetFeel, voteFeel, type FeelVote } from './lib/feel'
+// 메인 화면 — 상태는 lib/use*.ts 훅, 화면 값 계산은 lib/appView.ts, 큰 덩어리는 components/ 에 있다.
+// 여기서는 그것들을 이어 붙이고 화면 순서만 정한다.
+import { Suspense, lazy, useEffect, useState } from 'react'
+import { ArrowUp, Drop, DownloadSimple, ShareNetwork, Star, WifiSlash } from './icons'
+import { buildAppView } from './lib/appView'
+import { GRADE_LABEL } from './lib/air'
+import { themeClass } from './lib/compare'
 import { loadCommute, saveCommute, type CommutePrefs } from './lib/commute'
-import { fetchNormal, type Normal } from './lib/normals'
-import { fetchWarnings, matchWarnings, type WarnItem } from './lib/warn'
-import { AirCard, CommuteCompare, FeelAsk, InAppBanner, SunRow, WarnBanner } from './components/Extras'
-import { fetchWeather, type WeatherData } from './lib/weather'
-import {
-  codeLabel,
-  isSnowCode,
-  warmerText,
-  funTips,
-  round1,
-  themeClass,
-  tomorrowAlerts,
-} from './lib/compare'
-import { loadFavorites, loadHome, saveFavorites, saveHome, type Place } from './lib/places'
-import { fetchKmaNow, inKoreaBounds, ptyLabel, type KmaNow } from './lib/kmaNow'
-import { PARTNERS_NOTICE, partnerPicks, partnersActive } from './lib/partners'
-import WhenVisible from './components/WhenVisible'
-import { CompareCard, TomorrowCard, WeekCard } from './components/ForecastCards'
-// 지도·GIF 해석기는 첫 화면에 필요 없으므로 화면에 나올 때 불러온다
-const RadarMap = lazy(() => import('./components/RadarMap'))
-// 운영자용 — 주소 끝 #stats 로만 연다
-const StatsPanel = lazy(() => import('./components/StatsPanel'))
-const ShareSheet = lazy(() => import('./components/ShareSheet'))
-import PlaceBar from './components/PlaceBar'
-import Settings from './components/Settings'
-import WeatherArtwork from './components/WeatherArtwork'
-import WeatherFx from './components/WeatherFx'
-import WeatherBackdrop from './components/WeatherBackdrop'
+import { answeredToday, loadFeel, resetFeel, voteFeel, type FeelVote } from './lib/feel'
+import { buildGlance } from './lib/glance'
+import { detectInApp } from './lib/inapp'
+import { jumpTo } from './lib/jumpTo'
+import { APK_URL, showApkDownload } from './lib/nativeWidget'
+import type { Place } from './lib/places'
+import { loadOrder, saveOrder, type SectionKey } from './lib/sections'
+import { themeMetaColor } from './lib/themeColor'
+import { fetchTodayVisitors, trackEvent } from './lib/track'
+import { fmtClock } from './lib/units'
+import { useNotifySetup } from './lib/useNotifySetup'
+import { usePlaceExtras, useRadarWarmup } from './lib/usePlaceExtras'
+import { usePlaces } from './lib/usePlaces'
+import { useShowTop } from './lib/useShowTop'
+import { useStatsOpen } from './lib/useStatsOpen'
+import { useToast } from './lib/useToast'
+import { useWeatherLoad } from './lib/useWeatherLoad'
+import { useWeatherMotion } from './lib/useWeatherMotion'
+import { observedSceneCode } from './lib/weatherScene'
+import AppFooter from './components/AppFooter'
+import { LoadFailScreen, LoadingScreen } from './components/BootScreens'
+import BriefBanner from './components/BriefBanner'
 import ComparePlaces from './components/ComparePlaces'
 import CoupangBanner from './components/CoupangBanner'
-import { fetchTodayVisitors, trackEvent } from './lib/track'
-import HourlyCard from './components/HourlyCard'
-import BriefBanner from './components/BriefBanner'
-import { warmLatestFrame } from './lib/kmaRadar'
-import SettingsNudge from './components/SettingsNudge'
+import DetailList from './components/DetailList'
 import { SectionBoundary } from './components/ErrorBoundary'
-import { SECTION_LABEL, loadOrder, saveOrder, type SectionKey } from './lib/sections'
+import { AirCard, CommuteCompare, InAppBanner, SunRow } from './components/Extras'
+import { CompareCard, TomorrowCard, WeekCard } from './components/ForecastCards'
+import HeroCard from './components/HeroCard'
+import HourlyCard from './components/HourlyCard'
+import PlaceBar from './components/PlaceBar'
+import PrepCard from './components/PrepCard'
+import Settings from './components/Settings'
+import SettingsNudge from './components/SettingsNudge'
+import Toast from './components/Toast'
+import TopBar from './components/TopBar'
+import WeatherFx from './components/WeatherFx'
+import WhenVisible from './components/WhenVisible'
 import './App.css'
 import './journal.css'
 import './atmosphere.css'
 import './artwork.css'
 import './charts.css'
-
-type Status = 'loading' | 'ready' | 'error'
-
-/** 탭으로 돌아왔을 때 이보다 오래된 날씨면 새로 받는다 */
-const STALE_MS = 15 * 60 * 1000
-
-function hhmm(ms: number) {
-  return new Intl.DateTimeFormat('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false }).format(ms)
-}
-
-function tipIcon(emoji: string): UiIcon {
-  if (emoji === '😷') return CloudFog
-  if ('🌧️☔☂️🌂🌦️💧'.includes(emoji)) return Umbrella
-  if ('☀️🔥🥵🧴🕶️🌡️🌅'.includes(emoji)) return emoji.includes('🕶️') ? Sunglasses : Sun
-  if ('💨🍃'.includes(emoji)) return Wind
-  if ('👕🧥👚'.includes(emoji)) return TShirt
-  return CloudSun
-}
+// 지도·GIF 해석기는 첫 화면에 필요 없으므로 화면에 나올 때 불러온다
+const RadarMap = lazy(() => import('./components/RadarMap'))
+// 운영자용 — 주소 끝 #stats 로만 연다
+const StatsPanel = lazy(() => import('./components/StatsPanel'))
+const ShareSheet = lazy(() => import('./components/ShareSheet'))
 
 export default function App() {
-  const [status, setStatus] = useState<Status>('loading')
-  const [failHint, setFailHint] = useState<string | null>(null)
-  const [favorites, setFavorites] = useState<Place[]>(loadFavorites)
-  /** 공유 링크(?lat=...&lon=...&place=...)로 들어온 임시 장소 */
-  const [initialShared] = useState<Place | null>(() => parseSharedPlace(location.search))
-  const [selectedId, setSelectedId] = useState<string>(() => {
-    if (initialShared) return initialShared.id
-    const home = loadHome()
-    return home === 'current' || loadFavorites().some((f) => f.id === home) ? home : 'current'
-  })
-  const [homeId, setHomeId] = useState<string>(loadHome)
-  /** 검색이나 공유 링크로 보는 임시 장소 (즐겨찾기 아님) */
-  const [tempPlace, setTempPlace] = useState<Place | null>(initialShared)
-  // 지난번에 받아 둔 날씨가 있으면 스피너 없이 그것부터 보여주고 곧바로 새로 받는다
-  const [boot] = useState(() => loadLast(selectedId))
-  const [loc, setLoc] = useState<Located | null>(boot?.loc ?? null)
-  /** 마지막으로 받은 실제 현재 위치 (권한이 없어 받은 "서울 기본 위치"는 넣지 않는다) — 알림 기준 지역에 쓴다 */
-  const [currentFix, setCurrentFix] = useState<NotifyPlace | null>(() => {
-    const c = loadLast('current')?.loc
-    return c && !c.isFallback ? { lat: c.lat, lon: c.lon, label: c.label } : null
-  })
-  const [wx, setWx] = useState<WeatherData | null>(boot?.wx ?? null)
-  const [kmaNow, setKmaNow] = useState<KmaNow | null>(boot?.kmaNow ?? null)
+  const [toast, setToast] = useToast()
+  const places = usePlaces(setToast)
+  const { favorites, selectedId, setSelectedId, homeId, tempPlace, setTempPlace } = places
+  const weather = useWeatherLoad({ selectedId, setSelectedId, favorites, tempPlace, setToast })
+  const { status, failHint, loc, wx, kmaNow, air, online } = weather
+  const { pushPlace, persona, setPersona, notifySignal, bumpNotify } = useNotifySetup(homeId, favorites, weather.currentFix)
+  const { normal, warnItems } = usePlaceExtras(loc?.lat, loc?.lon)
+  useRadarWarmup(loc?.lat, loc?.lon)
+  const { motionEnabled, reducedMotion, motionPaused, toggleMotion } = useWeatherMotion()
+  const [showTop, setShowTop] = useShowTop()
+  const [statsOpen, closeStats] = useStatsOpen()
   const [visitors, setVisitors] = useState<number | null>(null)
-  const [motionEnabled, setMotionEnabled] = useState(loadWeatherMotion)
-  const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-  useEffect(() => {
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const sync = () => setReducedMotion(media.matches)
-    if (media.addEventListener) media.addEventListener('change', sync)
-    else media.addListener(sync)
-    return () => {
-      if (media.removeEventListener) media.removeEventListener('change', sync)
-      else media.removeListener(sync)
-    }
-  }, [])
-  const motionPaused = !motionEnabled || reducedMotion
-  const toggleMotion = () => {
-    setMotionEnabled((prev) => {
-      const next = !prev
-      saveWeatherMotion(next)
-      return next
-    })
-  }
   const [tipsOpen, setTipsOpen] = useState(true)
   const [sectionOrder, setSectionOrder] = useState<SectionKey[]>(loadOrder)
   /** 헤더의 지역 버튼을 누를 때마다 올려서 검색창을 연다 */
   const [searchSignal, setSearchSignal] = useState(0)
   const [settingsSignal, setSettingsSignal] = useState(0)
-  /** 설정 밖(안내 팝업)에서 알림을 켜면 올린다 → 설정이 상태를 다시 읽는다 */
-  const [notifySignal, setNotifySignal] = useState(0)
-  // 날씨 알림 기준 지역 = 기본 지역 (화면에서 둘러보는 지역이 아니다). 이미 켜 둔 알림도 여기에 맞춘다 —
-  // 앱을 열 때, 기본 지역·즐겨찾기·현재 위치가 바뀔 때. 예전에 서울로 굳은 구독도 이걸로 고쳐진다
-  const pushPlace = useMemo(() => notifyPlace(homeId, favorites, currentFix), [homeId, favorites, currentFix])
-  useEffect(() => {
-    void syncNotifyPlace(pushPlace)
-  }, [pushPlace, notifySignal])
-  const [air, setAir] = useState<AirNow | null>(boot?.air ?? null)
   const [feel, setFeel] = useState(loadFeel)
-  // 앱 전체 말투 (서버 저장은 설정 화면에서, 화면 적용은 useVoice)
-  const [persona, setPersona] = useState<Persona>(readPersonaSync)
-  // 안드로이드 앱: 앱이 직접 만드는 알림도 같은 기준 지역·말투로 (켜져 있으면 알람도 다시 건다)
-  useEffect(() => {
-    syncAppNotify(pushPlace, persona)
-  }, [pushPlace, persona])
-  useEffect(() => {
-    getPushAlerts().then((a) => {
-      setPersona(a.persona)
-      // 예전 버전에서 고른 말투는 캐시에만 있다 → 다음 실행부터 깜빡이지 않게 사본을 채운다
-      try {
-        localStorage.setItem('eojeboda.persona', a.persona)
-      } catch {
-        // 무시
-      }
-    })
-  }, [])
-  useVoice(persona)
   const [commute, setCommute] = useState<CommutePrefs>(loadCommute)
-  const [normal, setNormal] = useState<Normal | null>(null)
-  const [warnItems, setWarnItems] = useState<WarnItem[] | null>(null)
-  /** 공유·복사·삭제 되돌리기 결과를 잠깐 보여주는 한 줄 */
-  const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null)
   /** 기기 공유 창을 못 쓸 때 띄우는 시트 */
   const [sheet, setSheet] = useState<{ blob: Blob | null; text: string; shareUrl: string } | null>(null)
-  const [statsOpen, setStatsOpen] = useState(() => location.hash === '#stats')
-  useEffect(() => {
-    const onHash = () => setStatsOpen(location.hash === '#stats')
-    window.addEventListener('hashchange', onHash)
-    return () => window.removeEventListener('hashchange', onHash)
-  }, [])
 
   useEffect(() => {
     fetchTodayVisitors().then(setVisitors)
   }, [])
 
-  // 위치 권한 팝업은 사용자가 "현재 위치"를 직접 눌렀을 때만
-  const promptRef = useRef(false)
-  // 지역을 빠르게 바꿀 때 먼저 시작한 요청이 나중 결과를 덮어쓰지 않도록
-  const loadSeq = useRef(0)
-  // 지금 화면에 그려진 날씨가 어느 지역 것인지 (실패했을 때 선택을 되돌리는 기준)
-  const loadedId = useRef(boot ? selectedId : '')
-
-  const load = useCallback(
-    async (id: string) => {
-      const seq = ++loadSeq.current
-      setStatus('loading')
-      // 다른 지역으로 바꿀 때 받아 둔 날씨가 있으면 먼저 보여준다.
-      // 지역 이름과 날씨가 같은 출처라 헤더와 본문이 어긋나지 않는다.
-      if (loadedId.current !== id) {
-        const cached = loadLast(id)
-        if (cached) {
-          setLoc(cached.loc)
-          setWx(cached.wx)
-          setKmaNow(cached.kmaNow)
-          setAir(cached.air ?? null)
-          loadedId.current = id
-        } else {
-          // 다른 지역의 미세먼지가 남아 있으면 안 된다
-          setAir(null)
-        }
-      }
-      try {
-        let where: Located
-        const fav =
-          favorites.find((p) => p.id === id) ?? (tempPlace?.id === id ? tempPlace : undefined)
-        if (fav) {
-          where = { lat: fav.lat, lon: fav.lon, label: fav.name, isFallback: false }
-        } else {
-          const wantPrompt = promptRef.current
-          promptRef.current = false
-          where = await locate(wantPrompt)
-          // GPS 를 기다리는 동안 사용자가 다른 지역을 골랐으면 이 결과는 버린다
-          if (seq !== loadSeq.current) return
-          if (!where.isFallback) setCurrentFix({ lat: where.lat, lon: where.lon, label: where.label })
-          // 사용자가 "현재 위치"를 눌렀는데 못 가져왔다면 아무 일도 없는 것처럼 보이면 안 된다
-          if (where.isFallback && wantPrompt) {
-            setToast({
-              text: detectInApp()
-                ? '앱 안 브라우저에서는 위치가 막혀 있어요. 기본 브라우저에서 열어주세요'
-                : '내 위치를 가져오지 못했어요. 브라우저의 위치 권한을 확인해주세요',
-            })
-          }
-          // 권한이 없고 사용자가 요청한 것도 아니면, 즐겨찾기가 있을 때 그쪽을 우선
-          if (where.isFallback && !wantPrompt && favorites.length > 0) {
-            setSelectedId(favorites[0].id)
-            return
-          }
-        }
-        if (seq !== loadSeq.current) return
-        const [weather, obs] = await Promise.all([
-          fetchWeather(where.lat, where.lon, (n) => {
-            if (n.firstFail) trackEvent('weather_fail', { reason: n.firstFail, status: n.status ?? 0, recovered: true, via: n.via })
-          }),
-          inKoreaBounds(where.lat, where.lon) ? fetchKmaNow(where.lat, where.lon) : Promise.resolve(null),
-        ])
-        if (seq !== loadSeq.current) return
-        // 지역 이름과 날씨는 같이 바뀌어야 한다. 먼저 바꾸면 갱신이 실패했을 때
-        // 헤더는 부산, 기온은 서울 값인 화면이 그대로 남는다.
-        setLoc(where)
-        setWx(weather)
-        setKmaNow(obs)
-        syncWidgetPlace(where) // 안드로이드 앱이면 홈 화면 위젯도 이 동네로
-        loadedId.current = id
-        setFailHint(null)
-        setStatus('ready')
-        saveLast(id, { loc: where, wx: weather, kmaNow: obs, air: null })
-        // 미세먼지는 날씨를 붙잡지 않도록 따로 받는다 (없으면 줄만 안 보인다)
-        fetchAir(where.lat, where.lon).then((a) => {
-          if (seq !== loadSeq.current) return
-          setAir(a)
-          saveLast(id, { loc: where, wx: weather, kmaNow: obs, air: a })
-        })
-      } catch (e) {
-        if (seq !== loadSeq.current) return
-        const reason = e instanceof FetchFail ? e.reason : 'other'
-        trackEvent('weather_fail', e instanceof FetchFail ? { reason: e.reason, status: e.status ?? 0, recovered: false } : { reason: 'other', recovered: false })
-        setFailHint(
-          navigator.onLine === false
-            ? '인터넷 연결을 확인한 뒤 다시 시도해 주세요.'
-            : reason === 'timeout'
-              ? '날씨 서버 응답이 늦어지고 있어요. 잠시 뒤 다시 눌러주세요.'
-              : '잠시 연결이 불안정해요. 잠시 뒤 다시 시도해 주세요.',
-        )
-        setStatus('error')
-        // 화면에 이전 지역 날씨가 남아 있으면 선택 칩도 그 지역으로 되돌린다.
-        // 칩은 부산인데 기온은 서울이면 사용자는 그것을 부산 날씨로 읽는다.
-        if (loadedId.current && loadedId.current !== id) setSelectedId(loadedId.current)
-      }
-    },
-    [favorites, tempPlace],
-  )
-
   function selectPlace(id: string) {
-    if (id === 'current') promptRef.current = true
+    if (id === 'current') weather.askLocationNext()
     if (id !== selectedId) trackEvent('place_select', { kind: id === 'current' ? 'current' : 'favorite' })
-    if (id === selectedId) load(id)
+    if (id === selectedId) weather.load(id)
     else setSelectedId(id)
   }
 
   function viewPlace(p: Place) {
     setTempPlace(p)
-    if (p.id === selectedId) load(p.id)
+    if (p.id === selectedId) weather.load(p.id)
     else setSelectedId(p.id)
   }
-
-  useEffect(() => {
-    load(selectedId)
-    // favorites 변경만으로는 재로드하지 않음 (선택 변경 시에만)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedId])
-
-  // 평년(최근 10년)과 기상특보 — 지역이 바뀔 때만. 둘 다 실패하면 조용히 숨는다.
-  const locLat = loc?.lat
-  const locLon = loc?.lon
-  useEffect(() => {
-    if (locLat === undefined || locLon === undefined) return
-    let alive = true
-    setNormal(null)
-    fetchNormal(locLat, locLon).then((n) => alive && setNormal(n))
-    if (inKoreaBounds(locLat, locLon)) fetchWarnings().then((w) => alive && setWarnItems(w))
-    else setWarnItems(null)
-    return () => {
-      alive = false
-    }
-  }, [locLat, locLon])
-
-  useEffect(() => {
-    if (!toast) return
-    const t = window.setTimeout(() => setToast(null), toast.undo ? 5000 : 3800)
-    return () => window.clearTimeout(t)
-  }, [toast])
-
-  // 긴 화면에서 맨 위로 돌아가는 버튼.
-  // 내려가며 읽는 동안 계속 떠 있으면 주간 최고기온·레이더 "지금" 버튼·푸터 글씨를 가렸다 →
-  // 위로 올리기 시작할 때만(= 위로 가고 싶을 때) 나타나고, 다시 내려가면 숨는다.
-  const [showTop, setShowTop] = useState(false)
-  useEffect(() => {
-    let last = window.scrollY
-    const onScroll = () => {
-      const y = window.scrollY
-      const dy = y - last
-      if (Math.abs(dy) < 8) return // 손가락 떨림은 무시
-      setShowTop(y > 900 && dy < 0)
-      last = y
-    }
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
-
-  // 페이지가 자리 잡은 뒤 지도 코드와 최신 레이더 이미지를 미리 받아 둔다 (데이터 절약 모드는 제외)
-  const warmLat = loc?.lat
-  const warmLon = loc?.lon
-  useEffect(() => {
-    if (warmLat === undefined || warmLon === undefined) return
-    const conn = (navigator as { connection?: { saveData?: boolean } }).connection
-    if (conn?.saveData) return
-    const t = window.setTimeout(() => {
-      void import('./components/RadarMap')
-      warmLatestFrame(warmLat, warmLon)
-    }, 1500)
-    return () => window.clearTimeout(t)
-  }, [warmLat, warmLon])
 
   function onFeelVote(v: FeelVote) {
     setFeel(voteFeel(v))
@@ -389,178 +106,46 @@ export default function App() {
     trackEvent('commute_set', { on: next.on, am: next.am, pm: next.pm })
   }
 
-  // 홈 화면 앱은 며칠씩 떠 있다. 다시 볼 때 오래된 날씨면 알아서 새로 받는다.
-  const latest = useRef({ load, selectedId, fetchedAt: wx?.fetchedAt ?? 0, status })
-  latest.current = { load, selectedId, fetchedAt: wx?.fetchedAt ?? 0, status }
-  // 인터넷이 끊겼을 때: 안내를 띄우고, 다시 연결되면 알아서 새로 받는다
-  const [online, setOnline] = useState(() => navigator.onLine !== false)
-  useEffect(() => {
-    const onVisible = () => {
-      if (document.visibilityState !== 'visible') return
-      const { load: run, selectedId: id, fetchedAt } = latest.current
-      if (fetchedAt && Date.now() - fetchedAt > STALE_MS) run(id)
-    }
-    const onOnline = () => {
-      setOnline(true)
-      const { load: run, selectedId: id, fetchedAt, status: st } = latest.current
-      // 끊긴 사이 갱신에 실패했거나 2분 넘게 지났으면 바로 새로 받는다
-      if (st === 'error' || !fetchedAt || Date.now() - fetchedAt > 2 * 60 * 1000) run(id)
-    }
-    const onOffline = () => setOnline(false)
-    document.addEventListener('visibilitychange', onVisible)
-    window.addEventListener('online', onOnline)
-    window.addEventListener('offline', onOffline)
-    return () => {
-      document.removeEventListener('visibilitychange', onVisible)
-      window.removeEventListener('online', onOnline)
-      window.removeEventListener('offline', onOffline)
-    }
-  }, [])
-
-  /** 즐겨찾기 목록을 바꾸고 저장한다 (바뀐 게 없으면 저장도 안 한다) */
-  function updateFavorites(change: (prev: Place[]) => Place[]) {
-    setFavorites((prev) => {
-      const next = change(prev)
-      if (next !== prev) saveFavorites(next)
-      return next
-    })
-  }
-
-  function addFavorite(p: Place) {
-    updateFavorites((prev) => addPlace(prev, p))
-  }
-
-  function removeFavorite(id: string) {
-    const prevList = favorites
-    const removed = prevList.find((f) => f.id === id)
-    if (!removed) return
-    const prevSelected = selectedId
-    const prevHome = homeId
-    const next = prevList.filter((f) => f.id !== id)
-    setFavorites(next)
-    saveFavorites(next)
-    if (selectedId === id) setSelectedId('current')
-    if (homeId === id) {
-      saveHome('current')
-      setHomeId('current')
-    }
-    setToast({
-      text: `‘${removed.name}’ 즐겨찾기에서 지웠어요`,
-      undo: () => {
-        setFavorites(prevList)
-        saveFavorites(prevList)
-        if (prevHome === id) {
-          saveHome(id)
-          setHomeId(id)
-        }
-        if (prevSelected === id) setSelectedId(id)
-        setToast(null)
-      },
-    })
-  }
-
-  function moveFavorite(id: string, dir: -1 | 1) {
-    updateFavorites((prev) => movePlace(prev, id, dir))
-  }
-
-  function setHome(id: string) {
-    saveHome(id)
-    setHomeId(id)
-  }
-
   function applyOrder(next: SectionKey[]) {
     setSectionOrder(next)
     saveOrder(next)
   }
 
-
-  // 배경 테마: 기상청 관측(PTY)이 강수를 잡으면 관측 기준으로 (비=61, 눈·진눈깨비=73)
-  const effCode = wx ? observedSceneCode(wx.nowCode, kmaNow?.pty) : undefined
-  const theme = wx ? themeClass(effCode ?? wx.nowCode, wx.nowIsDay) : 'bg-loading'
+  // 배경 테마: 기상청 관측(PTY)이 강수를 잡으면 관측 기준으로
+  const theme = wx ? themeClass(observedSceneCode(wx.nowCode, kmaNow?.pty), wx.nowIsDay) : 'bg-loading'
   // iOS·안드로이드 상태바 색을 현재 날씨 하늘 색과 맞춘다
   useEffect(() => {
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
     if (meta) meta.content = themeMetaColor(theme)
   }, [theme])
 
-  // 첫 로딩에만 스켈레톤 화면. 지역 전환 등 갱신 중에는 기존 화면을 유지한다.
-  if (status === 'loading' && (!wx || !loc)) {
-    return (
-      <div className={`shell ${theme}`}>
-        <div className="skel-wrap" role="status" aria-label="위치와 날씨를 확인하고 있어요">
-          <div className="skel-bar" />
-          <div className="card skel-hero">
-            <div className="skel-line sm" />
-            <div className="skel-temp" />
-            <div className="skel-line lg" />
-            <div className="skel-grid">
-              {Array.from({ length: 8 }).map((_, i) => (
-                <div key={i} className="skel-tile" />
-              ))}
-            </div>
-          </div>
-          <p className="muted skel-caption">위치와 날씨를 확인하고 있어요…</p>
-        </div>
-      </div>
-    )
-  }
-
+  // 첫 로딩에만 뼈대 화면. 지역 전환 등 갱신 중에는 기존 화면을 유지한다.
+  if (status === 'loading' && (!wx || !loc)) return <LoadingScreen theme={theme} />
   if (!wx || !loc) {
     return (
-      <div className="shell center bg-loading">
-        <p>날씨를 불러오지 못했어요.</p>
-        {failHint && <p className="muted small">{failHint}</p>}
-        <button type="button" className="retry" onClick={() => selectPlace(selectedId)}>
-          다시 시도
-        </button>
-        {selectedId !== 'current' && (
-          <button type="button" className="retry ghost" onClick={() => selectPlace('current')}>
-            현재 위치로 보기
-          </button>
-        )}
-      </div>
+      <LoadFailScreen
+        failHint={failHint}
+        canUseCurrent={selectedId !== 'current'}
+        onRetry={() => selectPlace(selectedId)}
+        onUseCurrent={() => selectPlace('current')}
+      />
     )
   }
 
-  // 현재 날씨 상태: 기상청 관측(PTY)이 강수를 잡으면 관측값 우선, 아니면 모델 라벨
-  const obsLabel = ptyLabel(kmaNow?.pty ?? null)
-  // 기상청 실황의 "지금 비" — 시간대별 그래프 "비" 줄이 예보 양 0이어도 지금 비를 말하게
-  // 기상청 강수형태(PTY): 3 눈 · 7 눈날림 → 눈 그림
-  const observedRain = kmaNow
-    ? { raining: (kmaNow.pty ?? 0) > 0 || (kmaNow.rn1 ?? 0) > 0, rn1: kmaNow.rn1 ?? null, snow: kmaNow.pty === 3 || kmaNow.pty === 7 }
-    : null
-  const now = obsLabel ?? codeLabel(wx.nowCode)
-  // 실용 멘트·추천·강수확률 칸은 "오늘 남은 시간" 기준 (지나간 비로 우산을 권하지 않게)
-  const ahead = todayAhead(wx)
-  // 비교 카드의 비는 어제도 같은 시간대(지금~자정)로 잘라야 공정하다
-  const yestWindow = yesterdaySameWindow(wx)
-  // 눈·어는 비가 온 날은 그친 뒤에도 밤에 다시 언다 → 빙판 판단만은 하루 전체 코드를 쓴다
-  const iceDay = isSnowCode(wx.today.code) || [56, 57, 66, 67].includes(wx.today.code)
-  const tipToday = iceDay && wx.today.tmin <= 0 ? { ...ahead, code: wx.today.code } : ahead
-  // 저녁 8시부터는 오늘 낮 얘기 대신 "내일의 준비" — 오늘을 기준(어제 자리)으로 내일을 본다
-  const prepTomorrow = wx.nowHourLocal >= 20
-  // 내일 아침(6~9시) 미세먼지 예보 — 밤에는 "지금" 대신 이걸 말한다
-  const airTomorrow = air?.tomorrowMorning?.grade ?? null
-  const tips = funTips({
-    today: tipToday,
-    yesterday: wx.yesterday,
-    uvMax: wx.uvMaxToday,
-    airGrade: air?.grade ?? null,
+  const view = buildAppView({
+    wx,
+    kmaNow,
+    air,
+    warnItems,
+    placeLabel: loc.label,
     feelOffset: feel.offset,
+    persona,
+    nowMs: Date.now(),
+    deviceOffsetSec: -new Date().getTimezoneOffset() * 60,
   })
-  const prepTips = prepTomorrow
-    ? funTips({
-        today: wx.tomorrow,
-        yesterday: wx.today,
-        uvMax: wx.uvMaxTomorrow ?? null,
-        airGrade: airTomorrow, // 내일 아침 예보 (없으면 null)
-        feelOffset: feel.offset,
-        forTomorrow: true,
-      })
-    : tips
-  const warnHits = warnItems ? matchWarnings(warnItems, loc.label) : []
+  const showFallback = loc.isFallback && selectedId === 'current' && !detectInApp()
 
-  async function onShare(from: 'hero' | 'bottom' = 'hero') {
+  async function onShare(from: 'hero' | 'bottom') {
     if (!wx || !loc) return
     trackEvent('share', { from })
     // 캔버스 그리기 코드는 누를 때만 받는다
@@ -571,349 +156,82 @@ export default function App() {
         lat: loc.lat,
         lon: loc.lon,
         nowTemp: wx.nowTemp,
-        condition: now.label,
+        condition: view.now.label,
         delta: wx.nowTemp - wx.yesterdaySameHour,
         today: wx.today,
         yesterday: wx.yesterday,
         air: air ? GRADE_LABEL[air.grade] : null,
         // 받는 사람이 보는 그림 — 고른 말투(거친 말 포함)가 아니라 기본 말투로
-        tip: buildGlance({ ...glanceArgs, persona: 'default' }).headline,
+        tip: buildGlance({ ...view.glanceArgs, persona: 'default' }).headline,
       },
       // 기기 공유 창을 못 쓰는 환경(앱 안 브라우저 등) — 그림을 화면에 띄운다
       (blob, text, shareUrl) => setSheet({ blob, text, shareUrl }),
     )
     if (r === 'shared') trackEvent('share_done')
   }
-  const picks = prepTomorrow
-    ? partnerPicks({ today: wx.tomorrow, uvMax: wx.uvMaxTomorrow ?? null })
-    : partnerPicks({ today: ahead, uvMax: wx.uvMaxToday })
-  // 첫 화면 한눈에: 우산·옷·마스크 판정 + 한 줄 결론 (밤에는 내일 기준, 내일의 준비와 같은 기준)
-  // 첫 요약은 컬러 하늘과 날씨 효과. 현재 풍속을 우선하고 이전 캐시는 안전하게 보완한다.
-  const windNow = kmaNow?.wsd != null ? kmaNow.wsd * 3.6 : wx.nowWind
-  const scene = buildWeatherScene(effCode ?? wx.nowCode, wx.nowIsDay, windNow, wx.nowGust)
-  const showFallback = loc.isFallback && selectedId === 'current' && !detectInApp()
-  const glanceArgs = {
-    persona,
-    seed: `${wx.week[0]?.date ?? ''}|${loc.label}`,
-    uvMax: prepTomorrow ? wx.uvMaxTomorrow ?? null : wx.uvMaxToday,
-    day: prepTomorrow ? wx.tomorrow : tipToday,
-    forTomorrow: prepTomorrow,
-    airGrade: prepTomorrow && airTomorrow !== null ? airTomorrow : air?.grade ?? null,
-    airTomorrow: prepTomorrow && airTomorrow !== null,
-    feelOffset: feel.offset,
-  }
-  const glance = buildGlance(glanceArgs)
-  const alerts = tomorrowAlerts(wx.tomorrow, wx.today)
-  const tomorrowLabel = codeLabel(wx.tomorrow.code)
 
-  const summary = buildSummary({
-    glance,
-    forTomorrow: prepTomorrow,
-    wx,
-    raining: kmaNow ? (kmaNow.pty ?? 0) > 0 || (kmaNow.rn1 ?? 0) > 0 : null,
-    nowMs: Date.now(),
-    deviceOffsetSec: -new Date().getTimezoneOffset() * 60,
-  })
-  const summaryIcon: Record<SummaryTarget, UiIcon> = {
-    hourly: Umbrella,
-    prep: (prepTomorrow ? wx.tomorrow : wx.today).tmax < 17 ? Hoodie : TShirt,
-    air: Leaf,
-    compare: ArrowsLeftRight,
-    tomorrow: weatherIcon(tomorrowLabel.label),
-    week: CalendarBlank,
-    sun: SunHorizon,
-    radar: MapTrifold,
-  }
-  /** 요약 칸 → 해당 섹션으로. 접힌 디테일이면 펼치고 내려간다 */
-  function jumpTo(target: SummaryTarget) {
-    const el = document.querySelector<HTMLElement>(`[data-jump="${target}"]`)
-    if (!el) return
-    if (el instanceof HTMLDetailsElement) el.open = true
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    // 내려가면 브리핑 띠가 낮아진다(44px). 그 바로 아래에 멈추도록 직접 계산한다
-    const barTop = document.querySelector('.brief')?.getBoundingClientRect().top ?? 0
-    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - (barTop + 44 + 12), behavior: reduced ? 'auto' : 'smooth' })
-    el.tabIndex = -1
-    el.focus({ preventScroll: true })
-    el.classList.remove('jump-flash')
-    void el.offsetWidth
-    el.classList.add('jump-flash')
-    // 내려가는 동안은 스크롤 처리가 맨 위로 버튼을 숨긴다 → 도착한 뒤에 띄워 요약으로 돌아갈 길을 준다
-    window.setTimeout(() => setShowTop(true), reduced ? 0 : 1000)
-  }
-
-  // 데이터와 조작은 유지하고, 본문에서 시간 흐름별 묶음 또는 인라인 상세로 배치한다.
-  const renderSection = (key: SectionKey) => (
-    <>
-      {key === 'hero' && (
-        <>
-          <section className={`hero card journal-overview hero-immersive scene-${scene.kind} sky-${scene.sky}`} aria-label="지금 날씨와 챙길 것">
-            <WeatherBackdrop scene={scene} paused={motionPaused} />
-            <WarnBanner hits={warnHits} />
-            <div className="hero-date">
-              <span>
-                {new Intl.DateTimeFormat('ko-KR', { month: '2-digit', day: '2-digit', weekday: 'long' }).format(new Date())}
-              </span>
-              <span className="hero-actions">
-              <button
-                type="button"
-                className="hero-updated weather-motion-toggle"
-                aria-label={reducedMotion ? '기기 동작 줄이기 설정으로 배경 효과가 꺼져 있어요' : motionEnabled ? '날씨 배경 효과 멈추기' : '날씨 배경 효과 재생하기'}
-                aria-pressed={!motionPaused}
-                disabled={reducedMotion}
-                onClick={() => { const next = !motionEnabled; setMotionEnabled(next); saveWeatherMotion(next) }}
-                title={reducedMotion ? '기기의 동작 줄이기 설정을 따릅니다' : motionPaused ? '날씨 배경 효과 켜기' : '날씨 배경 효과 끄기'}
-              >
-                {motionPaused ? <Play size={14} aria-hidden /> : <Pause size={14} aria-hidden />}
-                <span className="motion-label">배경 효과</span>
-              </button>
-              <button type="button" className="hero-updated" onClick={() => onShare('hero')} aria-label="어제와 비교한 오늘 날씨 공유하기">
-                <ShareNetwork size={14} weight="bold" aria-hidden /> <span className="hero-share-label">공유</span>
-              </button>
-              <button
-                type="button"
-                className={`hero-updated ${Date.now() - wx.fetchedAt > STALE_MS ? 'stale' : ''}`}
-                onClick={() => {
-                  trackEvent('refresh')
-                  selectPlace(selectedId)
-                }}
-                disabled={status === 'loading'}
-                aria-label={
-                  status === 'loading' ? '날씨 새로 받는 중' : `${hhmm(wx.fetchedAt)} 기준 날씨, 눌러서 새로고침`
-                }
-              >
-                <ArrowClockwise size={14} weight="bold" aria-hidden className={status === 'loading' ? 'spin' : ''} />
-                {status === 'loading' ? '갱신 중…' : `${hhmm(wx.fetchedAt)} 기준`}
-              </button>
-              </span>
-            </div>
-            <div className="hero-story">
-              <div className="hero-reading">
-                <div className="hero-main">
-                  <div className="hero-info">
-                    <div className={`hero-temp ${round1(wx.nowTemp).toFixed(1).length > 4 ? 'hero-temp-wide' : ''}`}>{round1(wx.nowTemp).toFixed(1)}<span>°</span></div>
-                    <div className="hero-condition">{now.label}</div>
-                  </div>
-                  <WeatherArtwork label={now.label} isDay={wx.nowIsDay} size={144} variant="illustrated" priority />
-                </div>
-              </div>
-            </div>
-            <div className="hero-decision">
-            <h2 className="glance-head">{glance.headline}</h2>
-            {glance.note && <p className="glance-note">{glance.note}</p>}
-            {/* 요약 8칸: 아래 섹션을 한 칸씩 대표한다. 스크롤하지 않아도 다 보이고, 누르면 그 섹션으로 내려간다 */}
-            <nav className="summary-grid" aria-label="날씨 요약, 누르면 해당 정보로 이동">
-              {summary.map((t) => {
-                const Icon = summaryIcon[t.target]
-                return (
-                  <button
-                    key={t.target}
-                    type="button"
-                    className={`summary-tile tone-${t.tone} t-${t.target}${t.target === 'tomorrow' ? ` sky-${iconTone(tomorrowLabel.label)}` : ''}`}
-                    disabled={t.value === '-' || (t.target === 'air' && !air)}
-                    aria-label={`${t.label} ${t.value}. ${t.section}으로 이동`}
-                    onClick={() => {
-                      trackEvent('summary_tap', { target: t.target })
-                      jumpTo(t.target)
-                    }}
-                  >
-                    <span className="summary-icon"><Icon size={20} weight="duotone" aria-hidden /></span>
-                    <b className="summary-value">{t.value}</b>
-                    <span className="summary-label">{t.label}</span>
-                  </button>
-                )
-              })}
-            </nav>
-            <div className="hero-subs">
-              {reducedMotion && <p className="weather-motion-note">기기의 동작 줄이기 설정으로 배경 효과가 꺼져 있어요.</p>}
-              <p className="hero-line">
-                <span>체감 <b>{round1(wx.nowApparent).toFixed(1)}°</b></span>
-                <span>습도 <b>{Math.round(kmaNow?.reh ?? wx.nowHumidity)}%</b></span>
-                <span>{windNow != null ? '바람' : '오늘 최대 바람'} <b>{fmtWind(windNow ?? wx.today.windMax ?? 0)}</b>{scene.windLevel >= 2 && <em className="hero-wind-tag">{scene.windLevel === 3 ? '매우 강함' : '다소 강함'}</em>}</span>
-              </p>
-            </div>
-            </div>
+  /** 섹션 하나 (값을 아직 못 받았거나 받을 수 없는 곳 — 해외 일부 — 은 그리지 않는다) */
+  const renderSection = (key: SectionKey) => {
+    switch (key) {
+      case 'air':
+        return air && <AirCard air={air} />
+      case 'prep':
+        return (
+          (view.prepTips.length > 0 || view.picks.length > 0) && (
+            <PrepCard
+              view={view}
+              tipsOpen={tipsOpen}
+              onToggleTips={() => setTipsOpen((o) => !o)}
+              feelAnswered={answeredToday(feel)}
+              feelOffset={feel.offset}
+              onFeelVote={onFeelVote}
+            />
+          )
+        )
+      case 'compare':
+        return <CompareCard wx={wx} ahead={view.ahead} yestWindow={view.yestWindow} normal={normal} />
+      case 'tomorrow':
+        return <TomorrowCard wx={wx} alerts={view.alerts} />
+      case 'week':
+        return <WeekCard wx={wx} ahead={view.ahead} />
+      case 'places':
+        return <ComparePlaces baseLabel={loc.label} baseWx={wx} favorites={favorites} />
+      case 'sun':
+        return (
+          <section className="card">
+            <h2 className="section-title">해·자외선</h2>
+            <SunRow sun={wx.sun} uv={wx.uvMaxToday} />
           </section>
-            </>
-      )}
-      {/* 값을 아직 못 받았거나 받을 수 없는 곳(해외 일부)은 카드를 그리지 않는다 */}
-      {key === 'air' && air && <AirCard air={air} />}
-      {key === 'prep' && (prepTips.length > 0 || picks.length > 0) && (
-        <>
-          {/* 날씨 카드 하나에 다 넣었더니 모바일에서 첫 카드만 1,500px 가 넘었다. 준비물은 따로 */}
-          <section className="card prep-card">
-            {prepTips.length > 0 && (
-              <>
-                <h2 className="section-title">
-                  {prepTomorrow ? '내일의 준비' : '오늘의 준비'}
-                  {prepTomorrow && <small className="prep-note">밤이라 내일 기준으로 골랐어요</small>}
-                </h2>
-                <ul className="tips tips-visual">
-                  {prepTips.map((t) => {
-                    const TipIcon = tipIcon(t.emoji)
-                    return (
-                    <li key={t.title} className="tip">
-                      <span className="tip-icon" aria-hidden><TipIcon size={38} weight="duotone" /></span>
-                      <div className="tip-text">
-                        <div className="tip-title">{t.title}</div>
-                        {tipsOpen && <div className="tip-body">{t.body}</div>}
-                      </div>
-                    </li>)
-                  })}
-                </ul>
-                <button
-                  type="button"
-                  className="tips-more"
-                  aria-expanded={tipsOpen}
-                  onClick={() => setTipsOpen((o) => !o)}
-                >
-                  {tipsOpen ? '설명 접기' : '설명 더 보기'} {tipsOpen ? <CaretUp size={14} aria-hidden /> : <CaretDown size={14} aria-hidden />}
-                </button>
-                <FeelAsk
-                  answered={answeredToday(feel)}
-                  offset={feel.offset}
-                  onVote={onFeelVote}
-                  // 내일 체감 질문은 "오늘 보여준 옷차림" 기준 — 밤의 내일 추천으로 덮어쓰지 않는다
-                  todayClothes={tips.find((t) => t.kind === 'clothes')?.title ?? null}
-                />
-              </>
-            )}
-            {picks.length > 0 && (
-              <div className="picks">
-                {picks.map((p) => (
-                  <a key={p.url} className="pick-btn" href={p.url} target="_blank" rel="noreferrer">
-                    <Backpack size={17} aria-hidden /> {p.label}
-                  </a>
-                ))}
-              </div>
-            )}
-          </section>
-    
-            </>
-      )}
-      {key === 'compare' && <CompareCard wx={wx} ahead={ahead} yestWindow={yestWindow} normal={normal} />}
-      {key === 'tomorrow' && <TomorrowCard wx={wx} alerts={alerts} />}
-      {key === 'week' && <WeekCard wx={wx} ahead={ahead} />}
-      {key === 'radar' && (
-        <>
-          <section className="card radar-card" data-jump="radar">
-            <h2 className="section-title radar-title"><Drop size={18} weight="duotone" className="rain-icon" aria-hidden /> 비구름 레이더</h2>
-            <WhenVisible minHeight={320} margin={900}>
-              <Suspense
-                fallback={
-                  <div className="radar-map radar-loading" role="status">
-                    지도 불러오는 중…
-                  </div>
-                }
-              >
-                <RadarMap
-                  lat={loc.lat}
-                  lon={loc.lon}
-                  tempC={wx.nowTemp}
-                  observedRaining={kmaNow ? (kmaNow.pty ?? 0) > 0 || (kmaNow.rn1 ?? 0) > 0 : null}
-                />
-              </Suspense>
-            </WhenVisible>
-          </section>
-        </>
-      )}
-            {key === 'places' && (
-              <ComparePlaces baseLabel={loc.label} baseWx={wx} favorites={favorites} />
-                    )}
-      {key === 'hourly' && <HourlyCard wx={wx} observed={observedRain} />}
-      {key === 'sun' && (
-        <section className="card">
-          <h2 className="section-title">해·자외선</h2>
-          <SunRow sun={wx.sun} uv={wx.uvMaxToday} />
-        </section>
-      )}
-    </>
-  )
-
-  const prepLead = prepTips.find((t) => t.kind !== 'clothes') ?? prepTips[0]
-  const cards: Partial<Record<SectionKey, { label: string; Icon: UiIcon; impact: Impact | null }>> = {
-    air: air
-      ? {
-          label: '미세먼지',
-          Icon: Leaf,
-          impact: {
-            value: GRADE_LABEL[air.grade],
-            sub: `초미세 ${Math.round(air.pm25)} · 미세 ${Math.round(air.pm10)}㎍`,
-            tone: air.grade === 3 ? 'alert' : air.grade === 2 ? 'warn' : 'ok',
-          },
-        }
-      : undefined,
-    prep:
-      prepTips.length > 0 || picks.length > 0
-        ? {
-            label: prepTomorrow ? '내일의 준비' : '오늘의 준비',
-            Icon: Backpack,
-            impact: {
-              value: prepLead?.title ?? '추천 보기',
-              sub: prepTomorrow ? '밤이라 내일 기준으로 골랐어요' : prepTips.length > 1 ? `외 ${prepTips.length - 1}가지 더` : '오늘 기준',
-              tone: 'info',
-            },
-          }
-        : undefined,
-    compare: { label: '어제와 비교', Icon: ArrowsLeftRight, impact: { value: warmerText(wx.nowTemp - wx.yesterdaySameHour), sub: '어제 같은 시각 기준 · 기온·강수·바람 자세히', tone: 'info' } },
-    sun: { label: '해', Icon: SunHorizon, impact: sunImpact(wx, Date.now(), -new Date().getTimezoneOffset() * 60) },
-    places: {
-      label: '지역 비교',
-      Icon: MapPin,
-      impact: { value: '비교하기', sub: `${loc.label.replace(' (기본 위치)', '')} 기준`, tone: 'info' },
-    },
+        )
+      default:
+        return null
+    }
   }
 
   return (
     <>
-    {/* 상단 브리핑 띠: .shell(overflow: hidden) 바깥에 고정. 지역·날씨가 바뀌면 같이 바뀐다 */}
-    {!statsOpen && (
-      <SettingsNudge
-        notifyPlace={pushPlace}
-        persona={persona}
-        onOpenSettings={() => setSettingsSignal((n) => n + 1)}
-        onNotifyChange={() => setNotifySignal((n) => n + 1)}
-      />
-    )}
-    <BriefBanner wx={wx} resetKey={`${selectedId}|${loc.label}`} airGrade={air?.grade ?? null} airTomorrowGrade={air?.tomorrowMorning?.grade ?? null} persona={persona} />
-    <WeatherFx scene={scene} paused={motionPaused} />
-    <div className={`shell journal-app has-brief ${theme} ${status === 'loading' ? 'refreshing' : ''}`}>
-      <a className="skip-link" href="#weather-main">날씨 본문으로 건너뛰기</a>
-      <header className="top">
-        <div>
-          <h1 className="brand">무능한 날씨예측기</h1>
-          {/* 감싸는 요소를 고정으로 둬야 안쪽이 버튼과 문구로 교체돼도 읽어준다 */}
-          <span className="top-meta">
-            {visitors !== null && <span className="visitors"><Eye size={13} aria-hidden /> 오늘 {visitors}명 방문</span>}
-            <span aria-live="polite">
-              {status === 'loading' ? (
-                <span className="update-status">갱신 중…</span>
-              ) : status === 'error' ? (
-                <button type="button" className="visitors err" aria-label="날씨 갱신 실패, 눌러서 다시 시도" onClick={() => selectPlace(selectedId)}>
-                  갱신 실패 · 다시 시도
-                </button>
-              ) : null}
-            </span>
-          </span>
-        </div>
-        <div className="top-right">
-          {/* 위치 칩은 "다른 지역 보기" 하나만 한다. 새로고침은 날씨 카드의 기준 시각 버튼. */}
-          <button
-            type="button"
-            className="loc"
-            onClick={() => setSearchSignal((n) => n + 1)}
-            aria-label={`지역 바꾸기, 지금 ${loc.label}`}
-          >
-            <MapPin size={17} weight="fill" aria-hidden />
-            <span className="loc-name">{loc.label.replace(' (기본 위치)', '(기본)')}</span>
-            <CaretDown size={13} weight="bold" aria-hidden />
-          </button>
+      {/* 상단 브리핑 띠: .shell(overflow: hidden) 바깥에 고정. 지역·날씨가 바뀌면 같이 바뀐다 */}
+      {!statsOpen && (
+        <SettingsNudge
+          notifyPlace={pushPlace}
+          persona={persona}
+          onOpenSettings={() => setSettingsSignal((n) => n + 1)}
+          onNotifyChange={bumpNotify}
+        />
+      )}
+      <BriefBanner wx={wx} resetKey={`${selectedId}|${loc.label}`} airGrade={air?.grade ?? null} airTomorrowGrade={air?.tomorrowMorning?.grade ?? null} persona={persona} />
+      <WeatherFx scene={view.scene} paused={motionPaused} />
+      <div className={`shell journal-app has-brief ${theme} ${status === 'loading' ? 'refreshing' : ''}`}>
+        <a className="skip-link" href="#weather-main">
+          날씨 본문으로 건너뛰기
+        </a>
+        <TopBar visitors={visitors} status={status} onRetry={() => selectPlace(selectedId)} placeLabel={loc.label} onOpenSearch={() => setSearchSignal((n) => n + 1)}>
           <Settings
             loc={{ lat: loc.lat, lon: loc.lon, label: loc.label }}
             notifyPlace={pushPlace}
             favorites={favorites}
             homeId={homeId}
-            onSetHome={setHome}
+            onSetHome={places.setHome}
             sectionOrder={sectionOrder}
             onSetOrder={applyOrder}
             persona={persona}
@@ -929,186 +247,147 @@ export default function App() {
             reducedMotion={reducedMotion}
             onToggleMotion={toggleMotion}
           />
-        </div>
-      </header>
+        </TopBar>
 
-      <InAppBanner />
+        <InAppBanner />
 
-      {!online && (
-        <div className="offline-note" role="status">
-          <WifiSlash size={18} weight="bold" aria-hidden />
-          <span>
-            인터넷에 연결되어 있지 않아요
-            <small>마지막으로 받은 날씨({hhmm(wx.fetchedAt)} 기준)를 보여드리고 있어요</small>
-          </span>
-        </div>
-      )}
-
-      {/* 랜드마크: 스크린리더가 "지역 선택 / 본문 / 바닥글"로 건너뛸 수 있게. 화면 배치는 그대로(display: contents) */}
-      <div role="region" aria-label="지역 선택" className="loc-region">
-      <PlaceBar
-        favorites={favorites}
-        selectedId={selectedId}
-        onSelect={selectPlace}
-        onView={viewPlace}
-        onRemove={removeFavorite}
-        onMove={moveFavorite}
-        openSearchSignal={searchSignal}
-        needLocation={showFallback}
-        onReorder={(ids) => updateFavorites((prev) => reorderPlaces(prev, ids))}
-      />
-
-      {/* 위치를 몰라 서울을 보고 있으면 따로 안내 카드를 쌓지 않고 「현재 위치」 칩이 「내 위치 켜기」로 바뀐다 (PlaceBar).
-          앱 안 브라우저에서는 위치가 원래 안 된다 — 위쪽 안내 배너가 이유를 말한다 */}
-      {tempPlace?.id === selectedId && !favorites.some((f) => f.id === selectedId) && (
-        <button type="button" className="star-add" onClick={() => addFavorite(tempPlace)}>
-          <Star size={16} weight="fill" aria-hidden /> {tempPlace.name} 즐겨찾기에 추가
-        </button>
-      )}
-      </div>
-
-      <main className="app-main">
-      <div id="weather-main" tabIndex={-1} key={selectedId} className="switch-enter">
-        <SectionBoundary name="hero">{renderSection('hero')}</SectionBoundary>
-        <section className="journal-flow card" data-jump="hourly" aria-labelledby="flow-title">
-          <header className="journal-heading">
-            <h2 id="flow-title">오늘의 흐름</h2>
-          </header>
-          <SectionBoundary name="hourly"><HourlyCard wx={wx} embedded observed={observedRain} /></SectionBoundary>
-          <CommuteCompare wx={wx} prefs={commute} />
-        </section>
-        <section className="journal-outlook card" aria-labelledby="outlook-title">
-          <header className="journal-heading">
-            <h2 id="outlook-title">내일과 이번 주</h2>
-          </header>
-          <div className="journal-outlook-grid">
-            <SectionBoundary name="tomorrow">{renderSection('tomorrow')}</SectionBoundary>
-            <SectionBoundary name="week">{renderSection('week')}</SectionBoundary>
+        {!online && (
+          <div className="offline-note" role="status">
+            <WifiSlash size={18} weight="bold" aria-hidden />
+            <span>
+              인터넷에 연결되어 있지 않아요
+              <small>마지막으로 받은 날씨({fmtClock(wx.fetchedAt)} 기준)를 보여드리고 있어요</small>
+            </span>
           </div>
-        </section>
-        <section className="journal-details card" aria-labelledby="details-title">
-          <header className="journal-heading">
-            <h2 id="details-title">날씨의 디테일</h2>
-          </header>
-          {sectionOrder.map((key) => {
-            const info = cards[key]
-            if (!info?.impact) return null
-            const Icon = info.Icon
-            return (
-              <details key={key} className={`journal-detail tone-${info.impact.tone}`} data-detail={key} data-jump={key} data-air-grade={key === 'air' ? air?.grade : undefined} data-trend={key === 'compare' ? wx.nowTemp - wx.yesterdaySameHour >= .5 ? 'warmer' : wx.nowTemp - wx.yesterdaySameHour <= -.5 ? 'cooler' : 'same' : undefined}>
-                <summary>
-                  <Icon size={22} weight="regular" aria-hidden />
-                  <span className="journal-detail-copy"><b>{info.label}</b></span>
-                  <span className="journal-detail-value">{info.impact.value}</span>
-                  <CaretDown size={17} className="journal-detail-caret" aria-hidden />
-                </summary>
-                <div className="journal-detail-body" aria-label={SECTION_LABEL[key]}>
-                  <SectionBoundary name={key}>{renderSection(key)}</SectionBoundary>
-                </div>
-              </details>
-            )
-          })}
-        </section>
-        <SectionBoundary name="radar">{renderSection('radar')}</SectionBoundary>
-        {/* 공유는 첫 화면 구석의 작은 버튼만 있어서 거의 쓰이지 않았다 — 다 보고 난 자리에 한 번 더 */}
-        <button type="button" className="share-bottom" onClick={() => onShare('bottom')}>
-          <ShareNetwork size={18} weight="bold" aria-hidden /> 친구에게 오늘 날씨 보내기
-        </button>
-        {/* 안드로이드 폰 웹에서만: 홈 화면 위젯이 되는 앱(APK) 받기 */}
-        {showApkDownload() && (
-          <a className="share-bottom apk-bottom" href={APK_URL} onClick={() => trackEvent('apk_download', { from: 'bottom' })}>
-            <DownloadSimple size={18} weight="bold" aria-hidden /> 안드로이드 앱 받기 · 홈 화면 위젯
-          </a>
         )}
-        <CoupangBanner id={1020558} template="carousel" height={140} />
-        <CoupangBanner id={1020557} template="banner" height={90} maxWidth={728} />
-      </div>
-      </main>
 
-      <footer className="foot">
-        <a
-          className="feedback-btn kakao"
-          href="https://open.kakao.com/o/sMM1eS0f"
-          target="_blank"
-          rel="noreferrer"
-        >
-          <ChatCircleDots size={18} aria-hidden /> 오픈채팅으로 문의하기
-        </a>
-        <p className="muted small">오픈채팅으로 보내주시면 개선 의견을 실시간으로 반영해드려요.</p>
-        <a
-          className="feedback-btn"
-          href={`mailto:kdy7854@naver.com?subject=${encodeURIComponent('[무능한 날씨예측기] 개선 의견')}&body=${encodeURIComponent('앱을 쓰다가 이런 점이 아쉬웠어요:\n\n')}`}
-        >
-          <EnvelopeSimple size={18} aria-hidden /> 메일로 보내기
-        </a>
-        <p className="muted small">문의: kdy7854@naver.com</p>
-        <p className="muted small">
-          패밀리 사이트:{' '}
-          <a className="family-link" href="https://doyeonkr.github.io/our-days/" target="_blank" rel="noreferrer">
-            우리들의 하루 (커플 앱)
-          </a>
-        </p>
-        {partnersActive() && <p className="muted small">{PARTNERS_NOTICE}</p>}
-        <p className="muted small">
-            위치는 날씨를 물어볼 때만 쓰고 기기 안에 둡니다. 알림을 켜면 알림 보낼 지역과 시간만
-            저장하고, 알림을 끄면 지웁니다. 방문 수와 어떤 버튼이 쓰이는지는 이름 없이 숫자만 셉니다.
-        </p>
-        <p className="muted small">
-          데이터: 기상청 · 에어코리아 · Open-Meteo · RainViewer · © OpenStreetMap · 미세먼지에 '예측 모델'이
-          붙은 값은 CAMS 모델이라 측정소 값과 다를 수 있어요
-        </p>
-        <p className="muted small">
-          <a
-            className="family-link"
-            href="https://blog.naver.com/kdy7854/224386138785"
-            target="_blank"
-            rel="noreferrer"
-          >
-            v{__APP_VERSION__} 패치 노트
-          </a>
-        </p>
-      </footer>
-      {toast && (
-        <div className="toast" role="status">
-          <span>{toast.text}</span>
-          {toast.undo && (
-            <button type="button" className="toast-undo" onClick={toast.undo}>
-              되돌리기
+        {/* 랜드마크: 스크린리더가 "지역 선택 / 본문 / 바닥글"로 건너뛸 수 있게. 화면 배치는 그대로(display: contents) */}
+        <div role="region" aria-label="지역 선택" className="loc-region">
+          <PlaceBar
+            favorites={favorites}
+            selectedId={selectedId}
+            onSelect={selectPlace}
+            onView={viewPlace}
+            onRemove={places.removeFavorite}
+            onMove={places.moveFavorite}
+            openSearchSignal={searchSignal}
+            needLocation={showFallback}
+            onReorder={places.reorderFavorites}
+          />
+
+          {/* 위치를 몰라 서울을 보고 있으면 따로 안내 카드를 쌓지 않고 「현재 위치」 칩이 「내 위치 켜기」로 바뀐다 (PlaceBar).
+              앱 안 브라우저에서는 위치가 원래 안 된다 — 위쪽 안내 배너가 이유를 말한다 */}
+          {tempPlace?.id === selectedId && !favorites.some((f) => f.id === selectedId) && (
+            <button type="button" className="star-add" onClick={() => places.addFavorite(tempPlace)}>
+              <Star size={16} weight="fill" aria-hidden /> {tempPlace.name} 즐겨찾기에 추가
             </button>
           )}
         </div>
-      )}
-      {showTop && (
-        <button
-          type="button"
-          className="to-top"
-          aria-label="맨 위로"
-          onClick={() =>
-            window.scrollTo({
-              top: 0,
-              behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-            })
-          }
-        >
-          <ArrowUp size={20} weight="bold" aria-hidden />
-        </button>
-      )}
-      {sheet && (
-        <Suspense fallback={null}>
-          <ShareSheet blob={sheet.blob} text={sheet.text} shareUrl={sheet.shareUrl} onClose={() => setSheet(null)} />
-        </Suspense>
-      )}
-      {statsOpen && (
-        <Suspense fallback={null}>
-          <StatsPanel
-            onClose={() => {
-              history.replaceState(null, '', location.pathname + location.search)
-              setStatsOpen(false)
-            }}
-          />
-        </Suspense>
-      )}
-    </div>
+
+        <main className="app-main">
+          <div id="weather-main" tabIndex={-1} key={selectedId} className="switch-enter">
+            <SectionBoundary name="hero">
+              <HeroCard
+                view={view}
+                wx={wx}
+                kmaNow={kmaNow}
+                hasAir={!!air}
+                loading={status === 'loading'}
+                motionEnabled={motionEnabled}
+                reducedMotion={reducedMotion}
+                motionPaused={motionPaused}
+                onToggleMotion={toggleMotion}
+                onShare={() => onShare('hero')}
+                onRefresh={() => {
+                  trackEvent('refresh')
+                  selectPlace(selectedId)
+                }}
+                onJump={(target) => {
+                  trackEvent('summary_tap', { target })
+                  jumpTo(target, () => setShowTop(true))
+                }}
+              />
+            </SectionBoundary>
+            <section className="journal-flow card" data-jump="hourly" aria-labelledby="flow-title">
+              <header className="journal-heading">
+                <h2 id="flow-title">오늘의 흐름</h2>
+              </header>
+              <SectionBoundary name="hourly">
+                <HourlyCard wx={wx} embedded observed={view.observedRain} />
+              </SectionBoundary>
+              <CommuteCompare wx={wx} prefs={commute} />
+            </section>
+            <section className="journal-outlook card" aria-labelledby="outlook-title">
+              <header className="journal-heading">
+                <h2 id="outlook-title">내일과 이번 주</h2>
+              </header>
+              <div className="journal-outlook-grid">
+                <SectionBoundary name="tomorrow">{renderSection('tomorrow')}</SectionBoundary>
+                <SectionBoundary name="week">{renderSection('week')}</SectionBoundary>
+              </div>
+            </section>
+            <DetailList order={sectionOrder} lines={view.details} airGrade={air?.grade} trend={view.trend} render={renderSection} />
+            <SectionBoundary name="radar">
+              <section className="card radar-card" data-jump="radar">
+                <h2 className="section-title radar-title">
+                  <Drop size={18} weight="duotone" className="rain-icon" aria-hidden /> 비구름 레이더
+                </h2>
+                <WhenVisible minHeight={320} margin={900}>
+                  <Suspense
+                    fallback={
+                      <div className="radar-map radar-loading" role="status">
+                        지도 불러오는 중…
+                      </div>
+                    }
+                  >
+                    <RadarMap lat={loc.lat} lon={loc.lon} tempC={wx.nowTemp} observedRaining={view.raining} />
+                  </Suspense>
+                </WhenVisible>
+              </section>
+            </SectionBoundary>
+            {/* 공유는 첫 화면 구석의 작은 버튼만 있어서 거의 쓰이지 않았다 — 다 보고 난 자리에 한 번 더 */}
+            <button type="button" className="share-bottom" onClick={() => onShare('bottom')}>
+              <ShareNetwork size={18} weight="bold" aria-hidden /> 친구에게 오늘 날씨 보내기
+            </button>
+            {/* 안드로이드 폰 웹에서만: 홈 화면 위젯이 되는 앱(APK) 받기 */}
+            {showApkDownload() && (
+              <a className="share-bottom apk-bottom" href={APK_URL} onClick={() => trackEvent('apk_download', { from: 'bottom' })}>
+                <DownloadSimple size={18} weight="bold" aria-hidden /> 안드로이드 앱 받기 · 홈 화면 위젯
+              </a>
+            )}
+            <CoupangBanner id={1020558} template="carousel" height={140} />
+            <CoupangBanner id={1020557} template="banner" height={90} maxWidth={728} />
+          </div>
+        </main>
+
+        <AppFooter />
+        {toast && <Toast toast={toast} />}
+        {showTop && (
+          <button
+            type="button"
+            className="to-top"
+            aria-label="맨 위로"
+            onClick={() =>
+              window.scrollTo({
+                top: 0,
+                behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+              })
+            }
+          >
+            <ArrowUp size={20} weight="bold" aria-hidden />
+          </button>
+        )}
+        {sheet && (
+          <Suspense fallback={null}>
+            <ShareSheet blob={sheet.blob} text={sheet.text} shareUrl={sheet.shareUrl} onClose={() => setSheet(null)} />
+          </Suspense>
+        )}
+        {statsOpen && (
+          <Suspense fallback={null}>
+            <StatsPanel onClose={closeStats} />
+          </Suspense>
+        )}
+      </div>
     </>
   )
 }
