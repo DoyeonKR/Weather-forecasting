@@ -91,7 +91,7 @@ alter table public.weather_events add constraint weather_events_name_check check
   'widget_pin', 'apk_download'
 ));
 
--- 날씨 받기 실패를 둘로 나눠 세기 (v1.0.120, 적용 필요 — Supabase SQL 편집기에서 아래 함수를 실행)
+-- 날씨 받기 실패를 둘로 나눠 세기 (v1.0.120, 2026-12-04 적용)
 -- 예전 요약은 weather_fail 하나에 "다른 길로 받아 성공(recovered=true)"과 "끝내 실패"가 섞여 있어
 -- 사용자가 실제로 실패 화면을 본 비율을 알 수 없었다. 새 이벤트 이름이 아니라 요약에서만 나눈다
 -- (이름 목록 CHECK 는 그대로). 돌려주는 열 모양이 같아 create or replace 로 바로 바뀐다.
@@ -120,7 +120,7 @@ $$;
 revoke all on function public.weather_events_summary(integer) from public;
 grant execute on function public.weather_events_summary(integer) to anon;
 
--- 검색 후 지역 고름·서울 기본 위치로 보여줌 (v1.0.121, 적용 필요 — Supabase SQL 편집기에서 실행)
+-- 검색 후 지역 고름·서울 기본 위치로 보여줌 (v1.0.121, 2026-12-04 적용)
 -- 검색은 세는데 검색 결과를 골랐는지 몰랐고, 위치를 몰라 서울을 보는 방문이 얼마나 되는지도 몰랐다.
 -- 적용 전에는 두 이벤트 기록만 거절된다(앱 동작에는 영향 없음).
 -- 원복: 위 v1.0.107 의 CHECK 두 줄을 다시 실행한다 (그 전에 새 이름 행이 있으면 지워야 CHECK 가 걸린다:
