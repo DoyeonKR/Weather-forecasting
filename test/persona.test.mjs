@@ -21,9 +21,9 @@ const day = (o = {}) => ({ tmax: 14, tmin: 6, precipSum: 0, precipProbMax: 10, c
 
 test('말투마다 문구가 다르고, 모르는 값은 기본 말투', () => {
   assert.equal(say('default', 'umbrella'), '우산 챙기세요!')
-  assert.equal(say('grandma', 'umbrella'), '우산 챙겨가라 이 육시랄 놈아!')
+  assert.equal(say('grandma', 'umbrella'), '우산 안 챙기면 등짝 맞는다 이놈아!')
   assert.match(say('bro', 'umbrella'), /우산/)
-  assert.equal(say('community', 'umbrella'), '우산 안 챙기면 ㄹㅇ 젖음 ㅋㅋ')
+  assert.equal(say('community', 'umbrella'), '우산 없으면 물미역 엔딩 확정 ㄷㄷ')
   assert.equal(PERSONAS.length, 4)
   assert.equal(say('이상한값', 'umbrella'), '우산 챙기세요!')
   assert.equal(say(undefined, 'mask'), '마스크 챙기세요!')
@@ -40,7 +40,7 @@ test('문구는 배너 한 줄에 들어가는 길이', () => {
 test('배너 카드: 급한 순서대로 하나만', () => {
   assert.equal(alertBrief(day(), false, 0, 'default'), null)
   const rain = alertBrief(day({ precipProbMax: 80, precipSum: 3, code: 61 }), false, 3, 'grandma')
-  assert.deepEqual([rain.title, rain.sub], ['우산 챙겨가라 이 육시랄 놈아!', '오늘 강수확률 80%'])
+  assert.deepEqual([rain.title, rain.sub], ['우산 안 챙기면 등짝 맞는다 이놈아!', '오늘 강수확률 80%'])
   assert.equal(alertBrief(day({ code: 71, precipProbMax: 90 }), false, 0, 'default').title, say('default', 'snow'))
   assert.equal(alertBrief(day({ tmax: 34 }), false, 0, 'bro').title, say('bro', 'hot'))
   assert.equal(alertBrief(day({ tmin: -7 }), false, 0, 'default').sub, '오늘 아침 최저 -7°')
