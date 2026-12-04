@@ -28,7 +28,7 @@ export function CompareCard({
   return (
     <section className="card">
       <h2 className="section-title">어제와 비교하면</h2>
-      <p className="cmp-summary">{compareSummary(ahead, yestWindow)}</p>
+      <p className="cmp-summary">{compareSummary(ahead, yestWindow, wx.nowTemp - wx.yesterdaySameHour)}</p>
       <div className="cmp-sec">
         <h3 className="cmp-title">
           <ThermometerSimple size={16} weight="duotone" className="warm-icon" aria-hidden /> 기온

@@ -119,3 +119,17 @@ $$;
 
 revoke all on function public.weather_events_summary(integer) from public;
 grant execute on function public.weather_events_summary(integer) to anon;
+
+-- 검색 후 지역 고름·서울 기본 위치로 보여줌 (v1.0.121, 적용 필요 — Supabase SQL 편집기에서 실행)
+-- 검색은 세는데 검색 결과를 골랐는지 몰랐고, 위치를 몰라 서울을 보는 방문이 얼마나 되는지도 몰랐다.
+-- 적용 전에는 두 이벤트 기록만 거절된다(앱 동작에는 영향 없음).
+-- 원복: 위 v1.0.107 의 CHECK 두 줄을 다시 실행한다 (그 전에 새 이름 행이 있으면 지워야 CHECK 가 걸린다:
+--       delete from public.weather_events where name in ('search_pick', 'loc_fallback');).
+alter table public.weather_events drop constraint if exists weather_events_name_check;
+alter table public.weather_events add constraint weather_events_name_check check (name in (
+  'share', 'share_done', 'search', 'place_select', 'notify_on', 'notify_off',
+  'rain_alert_on', 'rain_alert_off', 'refresh', 'feel_vote', 'hourly_scroll', 'commute_set',
+  'weather_fail',
+  'summary_tap', 'persona_set', 'nudge_shown', 'nudge_go', 'nudge_never', 'nudge_notify', 'install_prompt',
+  'widget_pin', 'apk_download', 'search_pick', 'loc_fallback'
+));

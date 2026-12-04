@@ -98,6 +98,8 @@ export default function PlaceBar({
   }
 
   function pick(p: Place) {
+    // 검색한 뒤 실제로 지역을 골랐는지 (검색만 하고 떠났는지) 보려고 따로 센다
+    trackEvent('search_pick')
     onView(p)
     setQuery('')
     closeSearch()

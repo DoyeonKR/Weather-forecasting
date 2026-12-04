@@ -93,6 +93,8 @@ export function useWeatherLoad({ selectedId, setSelectedId, favorites, tempPlace
             setSelectedId(favorites[0].id)
             return
           }
+          // 위치를 몰라 서울을 보여주는 방문이 얼마나 되는지 (위치 안내를 더 할지 판단용)
+          if (where.isFallback) trackEvent('loc_fallback', { asked: wantPrompt })
         }
         if (seq !== loadSeq.current) return
         const [weather, obs] = await Promise.all([

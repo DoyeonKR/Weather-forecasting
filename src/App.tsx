@@ -125,6 +125,7 @@ export default function App() {
     return (
       <LoadFailScreen
         failHint={failHint}
+        online={online}
         canUseCurrent={selectedId !== 'current'}
         onRetry={() => selectPlace(selectedId)}
         onUseCurrent={() => selectPlace('current')}

@@ -282,10 +282,32 @@ export function themeClass(code: number, isDay: boolean): string {
   return isDay ? 'bg-clear-day' : 'bg-clear-night'
 }
 
-/** 오늘 vs 어제 한 줄 요약 (기온·강수·바람) */
-export function compareSummary(today: DayStats, yesterday: DayStats): string {
-  const dMax = today.tmax - yesterday.tmax
-  const temp = dMax >= 2 ? '더 덥고' : dMax <= -2 ? '더 선선하고' : '기온은 비슷하고'
+/**
+ * 하루 기온 비교 말 — 아침(최저)과 낮(최고)을 둘 다 본다.
+ * 낮 최고만 보면 아침이 3° 추워도 "기온은 비슷하고"가 되어, 바로 위 요약 칸의
+ * "어제보다 1.6° 추워요"(지금 기준)와 정면으로 부딪혔다.
+ */
+function dayTempPhrase(today: DayStats, yesterday: DayStats): string {
+  const sign = (d: number) => (d >= 2 ? 1 : d <= -2 ? -1 : 0)
+  const am = sign(today.tmin - yesterday.tmin)
+  const pm = sign(today.tmax - yesterday.tmax)
+  // 한여름에 "더 따뜻하고"는 어색하다
+  const hot = today.tmax >= 25
+  const word = (s: number) => (s > 0 ? (hot ? '더 덥고' : '더 따뜻하고') : hot ? '더 선선하고' : '더 춥고')
+  if (am === 0 && pm === 0) return '기온은 비슷하고'
+  if (am === pm) return `아침·낮 모두 ${word(am)}`
+  if (am === 0) return `낮은 ${word(pm)}`
+  if (pm === 0) return `아침은 ${word(am)}`
+  return `아침은 ${word(am).replace(/고$/, '지만')} 낮은 ${word(pm)}`
+}
+
+/**
+ * 오늘 vs 어제 요약 (기온·강수·바람).
+ * nowDelta(지금 − 어제 이맘때)를 주면 맨 앞에 지금 기준 한 문장을 따로 둬서
+ * 요약 칸(지금 기준)과 하루 비교 문장이 어느 기준인지 읽는 사람이 구분하게 한다.
+ */
+export function compareSummary(today: DayStats, yesterday: DayStats, nowDelta?: number): string {
+  const temp = dayTempPhrase(today, yesterday)
   const t = today.precipSum
   const y = yesterday.precipSum
   let rain: string
@@ -296,5 +318,8 @@ export function compareSummary(today: DayStats, yesterday: DayStats): string {
   const tw = today.windMax ?? 0
   const yw = yesterday.windMax ?? 0
   const wind = tw > yw + 8 ? '바람은 더 불어요' : tw < yw - 8 ? '바람은 더 잔잔해요' : '바람은 비슷해요'
-  return `오늘은 어제보다 ${temp}, ${rain}, ${wind}.`
+  if (nowDelta === undefined || !Number.isFinite(nowDelta)) return `오늘은 어제보다 ${temp}, ${rain}, ${wind}.`
+  const d = round1(nowDelta)
+  const now = Math.abs(d) < 0.5 ? '지금은 어제 이맘때와 비슷해요.' : `지금은 어제 이맘때보다 ${warmerText(d)}.`
+  return `${now} 하루로 보면 어제보다 ${temp}, ${rain}, ${wind}.`
 }

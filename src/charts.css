@@ -1,9 +1,9 @@
 /* Color lives in data; the journal UI remains neutral. Line styles and
    hollow/filled endpoints supplement color rather than replace it. */
 :root {
-  --chart-ink: #c35238;
+  --chart-ink: #b5492f;
   --chart-mid: #69758c;
-  --chart-cold: #2675bc;
+  --chart-cold: #1f6aad;
   --chart-rain: #1971c2;
   --chart-wind: #15806f;
   --chart-place-a: #286fc0;
@@ -14,7 +14,7 @@
 }
 .chart-legend, .vs-legend { display: flex; flex-wrap: wrap; gap: 8px 18px; color: #525a61; font-size: 12px; }
 .chart-legend { margin: 0 0 8px; }
-.chart-note { color: #5c656d; font-size: 11px; line-height: 1.5; margin: 0 0 14px; }
+.chart-note { color: #5c656d; font-size: 12px; line-height: 1.5; margin: 0 0 14px; }
 .chart-legend > span, .week-key > span { display: inline-flex; align-items: center; gap: 5px; }
 .chart-swatch, .vs-dot { display: inline-block; width: 22px; height: 10px; border-radius: 3px; border: 1px solid #687078; }
 .chart-legend--temp .current { background: var(--chart-temp); border-color: #7085a8; }
@@ -33,7 +33,7 @@
 .hs-legend .hl.band.cold { background: #d4e8fb; border: 1px solid #4d8bc0; }
 .hs-legend .hl.band.rain { background: var(--chart-rain); border: 1px solid var(--chart-rain); }
 .hs-plot { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 3px; }
-.hs-axis { position: relative; align-self: end; margin-bottom: 6px; color: #626b72; font-size: 11px; font-variant-numeric: tabular-nums; }
+.hs-axis { position: relative; align-self: end; margin-bottom: 6px; color: #626b72; font-size: 12px; font-variant-numeric: tabular-nums; }
 .hs-axis > span { position: absolute; right: 3px; transform: translateY(-50%); }
 .hs-axis > small { position: absolute; right: 6px; font: inherit; color: var(--chart-rain); }
 .hs-plot .hourly-scroll { margin: 10px 0 0; }
@@ -68,8 +68,8 @@
 .vs-legend .vs-dot { vertical-align: -1px; }
 
 .week-track { height: 10px; }
-.week-head { font-size: 11px; color: #5c656d; }
-.week-key { font-size: 11px; gap: 12px; }
+.week-head { font-size: 12px; color: #5c656d; }
+.week-key { font-size: 12px; gap: 12px; }
 .week-bar, .week-today .week-bar { background: var(--chart-temp); border: 1px solid #8a9bb3; box-shadow: none; }
 .week-bar::before, .week-bar::after { content: ''; position: absolute; top: 50%; width: 7px; height: 7px; border-radius: 50%; transform: translateY(-50%); }
 .week-bar::before { left: -1px; background: #fff; border: 1.5px solid var(--chart-cold); }
@@ -88,7 +88,7 @@
 .air-gauge-bar > .g1, .air-outlook li.g1 i { background: #52a779; border: 1px solid #237046; }
 .air-gauge-bar > .g2, .air-outlook li.g2 i { background: #e5a134; border: 1px solid #a35b08; }
 .air-gauge-bar > .g3, .air-outlook li.g3 i { background: #dd5a58; border: 1px solid #b7353a; }
-.air-gauge-labels { display: grid; grid-template-columns: repeat(4, 1fr); margin: 2px 0 12px; font-size: 11px; text-align: center; color: #5c656d; }
+.air-gauge-labels { display: grid; grid-template-columns: repeat(4, 1fr); margin: 2px 0 12px; font-size: 12px; text-align: center; color: #5c656d; }
 .air-card .g0.air-g, .air-card .g0 > b, .air-gauge-labels .g0, .air-card .air-verdict.g0 { color: var(--g0); --c: var(--g0); }
 .air-card .g1.air-g, .air-card .g1 > b, .air-gauge-labels .g1, .air-card .air-verdict.g1 { color: var(--g1); --c: var(--g1); }
 .air-card .g2.air-g, .air-card .g2 > b, .air-gauge-labels .g2, .air-card .air-verdict.g2 { color: var(--g2); --c: var(--g2); }
@@ -96,8 +96,8 @@
 .air-gauge-mark { background: #fff; border: 3px solid #263847; box-shadow: 0 0 0 1.5px #fff; }
 .air-outlook li i { height: 10px; border-radius: 3px; }
 .air-outlook li b { white-space: normal; text-align: center; }
-.air-outlook li > span { font-size: 11px; text-align: center; }
+.air-outlook li > span { font-size: 12px; text-align: center; }
 
 /* "비" 줄 — 막대 위 예상 강수량(3시간 합), 비가 멀면 "다음 비" 안내 (HourlyCard, lib/rainLane) */
-.hs-rainamt { fill: var(--chart-rain); font-size: 10px; font-weight: 700; text-anchor: middle; font-variant-numeric: tabular-nums; }
-.hs-rainnext { fill: var(--chart-rain); font-size: 11.5px; font-weight: 700; }
+.hs-rainamt { fill: var(--chart-rain); font-size: 12px; font-weight: 700; text-anchor: middle; font-variant-numeric: tabular-nums; }
+.hs-rainnext { fill: var(--chart-rain); font-size: 12px; font-weight: 700; }

@@ -125,6 +125,10 @@ export type EventName =
   | 'widget_pin'
   /** 안드로이드 앱(APK) 받기 링크 { from } */
   | 'apk_download'
+  /** 검색 결과에서 지역을 고름 (search 와 짝으로 본다) */
+  | 'search_pick'
+  /** 내 위치를 몰라 서울(기본 위치) 날씨를 보여줌 { asked: 「현재 위치」를 눌렀는데 실패했는지 } */
+  | 'loc_fallback'
 
 const lastSent = new Map<string, number>()
 

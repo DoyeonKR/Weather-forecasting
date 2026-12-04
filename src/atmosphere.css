@@ -47,7 +47,7 @@
 .journal-app > .top > div:first-child { min-width: 0; max-width: 100%; flex: 1 0 auto; }
 .journal-app > .top .brand { white-space: normal; overflow-wrap: anywhere; }
 .journal-app > .top > .top-right { flex: 0 0 auto; margin-left: auto; }
-.journal-app button.visitors.err { font: inherit; font-size: 11px; line-height: 1.5; color: #555; max-width: 100%; }
+.journal-app button.visitors.err { font: inherit; font-size: 12px; line-height: 1.5; color: #555; max-width: 100%; }
 .journal-app .placebar-toolbar > .search-toggle, .journal-app .chip.ghost { background: #fffffff2; border-color: #ffffffa6; }
 .journal-app .star-add { background: #ffffffe8; }
 .journal-app > .foot { background: #fffffff2; padding: 26px; border: 1px solid #ffffff80; border-radius: 16px; }
@@ -80,7 +80,7 @@
 /* Photo (-2) → readability veil (-1) → visible weather (0) → interactive content (1). */
 .hero-immersive > .hero-date, .hero-immersive > .hero-story,
 .hero-immersive > .hero-decision, .hero-immersive > .warn-banner { position: relative; z-index: 1; }
-.weather-motion-note { font-size: 11px; line-height: 1.5; color: #ffffffc9; margin: 16px 0 0; }
+.weather-motion-note { font-size: 12px; line-height: 1.5; color: #ffffffc9; margin: 16px 0 0; }
 .hero-immersive .hero-story { display: grid; grid-template-columns: 1.1fr 1fr; }
 .hero-immersive .hero-date { color: #fff; margin-bottom: 24px; }
 .hero-immersive .hero-condition { color: #fff; }
@@ -100,7 +100,7 @@
 .hero-immersive .glance-label em, .hero-immersive .glance-value, .hero-immersive .glance-tile.tone-ok .glance-value,
 .hero-immersive .glance-sub, .hero-immersive .hero-line, .hero-immersive .hero-line b { color: #fff; }
 .hero-immersive .hero-line { border-color: #ffffff40; }
-.hero-immersive .hero-wind-tag { display: inline-block; margin-left: 6px; padding: 2px 5px; background: #ffffff26; border: 1px solid #ffffff55; border-radius: 5px; font-size: 10px; font-style: normal; }
+.hero-immersive .hero-wind-tag { display: inline-block; margin-left: 6px; padding: 2px 5px; background: #ffffff26; border: 1px solid #ffffff55; border-radius: 5px; font-size: 12px; font-style: normal; }
 .hero-immersive button:focus-visible { outline-color: #fff; }
 @media (max-width: 859px) {
   .journal-app .brand { font-size: 19px; }
@@ -110,8 +110,8 @@
   .hero-immersive .hero-story { display: block; }
   .hero-immersive .hero-photo { height: 100%; margin: 0; }
   .hero-immersive .hero-photo > img { height: 100%; object-position: 58% center; }
-  .motion-label { display: none; }
-  .weather-motion-toggle { width: 32px; justify-content: center; padding-inline: 0; }
+  /* 휴대폰에서는 글자 없이 ⏸ 만 남아 무엇을 멈추는지 알 수 없었다. 같은 스위치가 설정에 있으니 뺀다 */
+  .hero-actions .weather-motion-toggle { display: none; }
   .hero-immersive .hero-actions { gap: 4px; }
 }
 @media (max-width: 399px) {
@@ -127,7 +127,7 @@
   .journal-app .brand { font-size: 16px; }
   .journal-app .loc { max-width: 99px; gap: 4px; padding-inline: 7px; }
   .hero.hero-immersive { padding: 18px; }
-  .hero-immersive .hero-date { font-size: 10px; }
+  .hero-immersive .hero-date { font-size: 12px; }
   .hero-immersive .hero-actions { gap: 3px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -198,7 +198,7 @@
 .summary-label {
   margin-top: auto;
   color: #ffffffc7;
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1.2;
   letter-spacing: -.02em;
   white-space: nowrap;
@@ -241,7 +241,7 @@
   .summary-grid { gap: 4px; }
   .summary-tile { padding-inline: 1px; }
   .summary-value { font-size: 12px; }
-  .summary-label { font-size: 10px; letter-spacing: -.04em; }
+  .summary-label { font-size: 12px; letter-spacing: -.04em; }
 }
 
 /* 요약 칸에서 내려온 곳: 어디인지 잠깐 표시한다 */
@@ -433,7 +433,7 @@
 .air-tomorrow b { font-weight: 800; }
 .air-tomorrow.g2 b { color: #b86a00; }
 .air-tomorrow.g3 b { color: #c0392b; }
-.air-tomorrow small { margin-left: 6px; color: #777; font-size: 11px; }
+.air-tomorrow small { margin-left: 6px; color: #666; font-size: 12px; }
 
 /* 안내 팝업: 바로 알림 켜기·설치 (v1.0.101) */
 .nudge-quick { margin-bottom: 8px; }

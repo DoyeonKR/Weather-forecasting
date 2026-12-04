@@ -101,7 +101,11 @@ export default function BriefBanner({
     persona,
     useTomorrowAir,
   )
-  const cards = [...(alert ? [alert] : []), ...buildBriefs(wx, nowMs, -new Date(nowMs).getTimezoneOffset() * 60)]
+  // 주의 카드는 맨 뒤에 건다. 메인 카드 첫 줄(glance 헤드라인)이 같은 조건(눈·비·폭염·한파·미세먼지)으로
+  // 같은 말을 하고 있어서, 맨 앞에 두면 첫 화면에 「마스크 챙기세요」가 위아래로 두 번 보였다.
+  // 띠는 돌아가며 이 카드도 보여준다. 단, 기기에서 동작 줄이기를 켠 사람은 자동으로 넘어가지 않으니
+  // ‹ › 로 넘겨야 보인다 — 그 사람도 메인 카드 첫 줄에서 같은 주의를 이미 본다.
+  const cards = [...buildBriefs(wx, nowMs, -new Date(nowMs).getTimezoneOffset() * 60), ...(alert ? [alert] : [])]
   const n = cards.length
   const cur = n ? idx % n : 0
   const auto = n > 1 && !reduced && !tabHidden && !holding

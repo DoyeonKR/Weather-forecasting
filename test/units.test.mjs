@@ -29,3 +29,13 @@ test('받은 시각은 24시간 두 자리로', () => {
   assert.equal(fmtClock(new Date(2026, 11, 4, 9, 5).getTime()), '09:05')
   assert.equal(fmtClock(new Date(2026, 11, 4, 21, 40).getTime()), '21:40')
 })
+
+test('날씨 카드 날짜는 고른 지역의 현지 날짜 — 한국 오전 11시에 뉴욕을 보면 전날', () => {
+  const { fmtPlaceDate } = mod.exports
+  const kst11 = Date.parse('2026-12-04T02:00:00Z') // 한국 12월 4일 오전 11시
+  assert.equal(fmtPlaceDate(kst11, 9 * 3600, 9 * 3600), '12. 04. 금요일')
+  // 뉴욕(UTC-5)은 12월 3일 밤 9시
+  assert.equal(fmtPlaceDate(kst11, -5 * 3600, 9 * 3600), '12. 03. 목요일 · 현지 21:00')
+  // 옛 캐시(오프셋 없음)는 기기 날짜 — 형식만 본다
+  assert.match(fmtPlaceDate(kst11, undefined, 9 * 3600), /^\d{2}\. \d{2}\. .요일$/)
+})

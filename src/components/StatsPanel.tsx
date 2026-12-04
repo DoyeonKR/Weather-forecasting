@@ -36,6 +36,8 @@ const LABEL: Record<string, string> = {
   install_prompt: '홈 화면 설치',
   widget_pin: '위젯 추가 누름',
   apk_download: '앱 받기 누름',
+  search_pick: '검색 결과 고름',
+  loc_fallback: '위치 몰라 서울 봄',
 }
 
 export default function StatsPanel({ onClose }: { onClose: () => void }) {

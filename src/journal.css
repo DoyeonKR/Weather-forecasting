@@ -30,7 +30,7 @@ button:disabled { cursor: default; }
 .brand { font-size: clamp(20px, 2.3vw, 27px); font-weight: 800; letter-spacing: -.055em; }
 .visitors { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; font-size: 12px; line-height: 1.4; color: var(--sub); opacity: 1; }
 .top-meta { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px; }
-.update-status { font-size: 11px; color: #676767; }
+.update-status { font-size: 12px; color: #676767; }
 .top-right { gap: 7px; }
 .loc { background: #fff; color: #333; border: 1px solid var(--line); min-height: 42px; max-width: 180px; font-size: 13px; }
 .loc em { color: #555; }
@@ -64,7 +64,7 @@ button:disabled { cursor: default; }
 .hero-date { color: #666; font-size: 12px; margin: 0 0 26px; gap: 8px; }
 .hero-date > span:first-child { flex-shrink: 1; }
 .hero-actions { gap: 5px; }
-.hero-updated { color: #666; background: #f5f5f2; border: 1px solid #e7e7e3; min-height: 32px; border-radius: 20px; font-size: 11px; padding: 5px 9px; }
+.hero-updated { color: #666; background: #f5f5f2; border: 1px solid #e7e7e3; min-height: 32px; border-radius: 20px; font-size: 12px; padding: 5px 9px; }
 .hero-updated.stale { color: #222; border-color: #777; }
 .hero-story { display: grid; grid-template-columns: 1.1fr 1fr; align-items: stretch; gap: 32px; }
 .hero-reading { min-width: 0; }
@@ -88,7 +88,7 @@ button:disabled { cursor: default; }
 .glance-tile[class] { --tone: #444; padding: 15px 18px; border: 0; background: transparent; border-radius: 0; min-width: 0; }
 .glance-tile + .glance-tile { border-left: 1px solid #e5e5e0; }
 .glance-label, .glance-tile.tone-ok .glance-label { display: flex; align-items: center; gap: 5px; color: #606060; font-size: 12px; }
-.glance-label em { margin-left: auto; color: #707070; font-size: 10px; font-weight: 400; font-style: normal; }
+.glance-label em { margin-left: auto; color: #707070; font-size: 12px; font-weight: 400; font-style: normal; }
 .glance-value, .glance-tile.tone-ok .glance-value { color: #282828; font-size: 20px; font-weight: 750; line-height: 1.4; margin: 10px 0 4px; white-space: normal; overflow-wrap: anywhere; }
 .glance-sub { color: #666; font-size: 12px; line-height: 1.5; }
 .hero-subs { margin: 0; }
@@ -105,7 +105,7 @@ button:disabled { cursor: default; }
 .hs-group + .hs-group { border-color: #e4e4e0; }
 .hs-hour { color: #666; }
 .hs-temp { color: #333; font-weight: 650; }
-.hs-delta, .hs-delta.warm, .hs-delta.cold, .hs-delta.same { display: flex; align-items: center; justify-content: center; color: #737373; font-size: 11px; min-height: 17px; }
+.hs-delta, .hs-delta.warm, .hs-delta.cold, .hs-delta.same { display: flex; align-items: center; justify-content: center; color: #737373; font-size: 12px; min-height: 17px; }
 .hs-line { stroke-linecap: round; stroke-linejoin: round; }
 .hs-line.now { filter: none; }
 .hs-dot.first { filter: none; }
@@ -276,12 +276,12 @@ button:disabled { cursor: default; }
   .hero-decision { order: 2; margin-top: 22px; padding-top: 20px; }
   .glance-head { font-size: 19px; }
   .glance-tile[class] { padding: 13px 10px; }
-  .glance-label { font-size: 11px; gap: 4px; flex-wrap: wrap; }
+  .glance-label { font-size: 12px; gap: 4px; flex-wrap: wrap; }
   .glance-label em { display: none; }
   .glance-label svg { width: 15px; height: 15px; }
   .glance-value, .glance-tile.tone-ok .glance-value { font-size: 17px; }
-  .glance-sub { font-size: 11px; }
-  .hero-line { gap: 16px; font-size: 11px; }
+  .glance-sub { font-size: 12px; }
+  .hero-line { gap: 16px; font-size: 12px; }
   .journal-heading h2 { font-size: 23px; }
   .journal-outlook-grid { grid-template-columns: 1fr; gap: 26px; }
   .journal-outlook-grid > * { min-width: 0; }
@@ -294,7 +294,7 @@ button:disabled { cursor: default; }
   .journal-details { padding-bottom: 4px; }
   .brief-slide { padding: 0 108px 0 13px; }
   .brief-title { font-size: 14px; }
-  .brief-sub { font-size: 11px; }
+  .brief-sub { font-size: 12px; }
   .brief-ctrl { right: 6px; bottom: 6px; }
   .brief-ctrl button { width: 32px; }
   .brief-count { min-width: 22px; }
@@ -306,10 +306,10 @@ button:disabled { cursor: default; }
   .loc { max-width: 116px; font-size: 12px; }
   .loc-name { max-width: 62px; }
   .gear { width: 36px; height: 38px; }
-  .visitors { font-size: 10px; }
+  .visitors { font-size: 12px; }
   .hero.journal-overview, .card { padding: 18px; }
-  .hero-date { font-size: 10px; }
-  .hero-updated { padding-inline: 6px; font-size: 10px; }
+  .hero-date { font-size: 12px; }
+  .hero-updated { padding-inline: 6px; font-size: 12px; }
   .hero-share-label { display: none; }
   .hero-temp { font-size: 82px; }
   .hero-main > .weather-artwork { width: 80px; height: 80px; }
@@ -317,7 +317,7 @@ button:disabled { cursor: default; }
   .glance-tile[class] { padding: 12px 8px; }
   .glance-label em { margin-left: 0; }
   .glance-value, .glance-tile.tone-ok .glance-value { font-size: 15px; }
-  .glance-sub { font-size: 10px; }
+  .glance-sub { font-size: 12px; }
   .hs-legend { gap: 10px; }
   .brief-bar { padding-inline: 12px; }
   .brief-slide { padding-right: 102px; }
@@ -366,7 +366,7 @@ button:disabled { cursor: default; }
 .delta-pill.compact {
   gap: 1px;
   padding: 1px 5px 1px 4px;
-  font-size: 10.5px;
+  font-size: 12px;
 }
 
 .delta-pill.compact.same { padding: 1px 6px; }

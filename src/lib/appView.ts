@@ -10,6 +10,7 @@ import { ptyLabel, type KmaNow } from './kmaNow'
 import { partnerPicks } from './partners'
 import type { SectionKey } from './sections'
 import { buildSummary } from './summary'
+import { fmtPlaceDate } from './units'
 import { matchWarnings, type WarnItem } from './warn'
 import type { WeatherData } from './weather'
 import { buildWeatherScene, observedSceneCode } from './weatherScene'
@@ -140,6 +141,8 @@ export function buildAppView({ wx, kmaNow, air, warnItems, placeLabel, feelOffse
     trend,
     details,
     warnHits: warnItems ? matchWarnings(warnItems, placeLabel) : [],
+    /** 날씨 카드 맨 위 날짜 — 고른 지역의 현지 날짜 */
+    dateLabel: fmtPlaceDate(nowMs, wx.utcOffsetSec, deviceOffsetSec),
   }
 }
 

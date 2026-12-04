@@ -44,7 +44,7 @@ export default function HeroCard({ view, wx, kmaNow, hasAir, loading, motionEnab
       <WeatherBackdrop scene={scene} paused={motionPaused} />
       <WarnBanner hits={view.warnHits} />
       <div className="hero-date">
-        <span>{new Intl.DateTimeFormat('ko-KR', { month: '2-digit', day: '2-digit', weekday: 'long' }).format(new Date())}</span>
+        <span>{view.dateLabel}</span>
         <span className="hero-actions">
           <button
             type="button"

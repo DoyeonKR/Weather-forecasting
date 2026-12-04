@@ -56,7 +56,7 @@ const deg = (d: number) => `${Math.abs(Math.round(d * 10) / 10).toFixed(1)}°`
 const fmt = (t: number) => `${Math.round(t)}°`
 
 /**
- * 오늘(밤 8시부터는 내일) 신경 쓸 날씨가 있으면 맨 앞에 거는 카드. 고른 말투로 말한다.
+ * 오늘(밤 8시부터는 내일) 신경 쓸 날씨가 있으면 거는 카드(띠의 맨 뒤). 고른 말투로 말한다.
  * 급한 순서: 눈 > 비 > 폭염 > 한파 > 미세먼지. 기준은 푸시와 같다.
  */
 export function alertBrief(
