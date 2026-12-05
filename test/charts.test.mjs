@@ -80,3 +80,34 @@ test('미세먼지 등급 막대에 등급 이름과 다음 날 예보를 명시
   assert.ok(html.includes('등급별 구간'))
   assert.ok(html.includes('내일 2시'))
 })
+
+test('강수 안내 문구(기상청 관측 등)는 SVG 강수량 막대·숫자와 겹치지 않게 그래프 아래 별도 줄로 그린다', () => {
+  const time = Array.from({ length: 72 }, (_, i) => new Date(Date.UTC(2026, 10, 1, i)).toISOString().slice(0, 16))
+  // 3시간 칸 합이 [2, 0.6, 0, 0.3, 0.1, ...] 되도록 설정 (스크린샷 재현)
+  const precip = time.map((_, i) => (i === 24 ? 2 : i === 27 ? 0.6 : i === 33 ? 0.3 : i === 36 ? 0.1 : 0))
+  const baseWx = {
+    nowCode: 61, nowHourLocal: 0,
+    hourly: { time, temp: time.map((_, i) => (i < 24 ? 5 : 9)), precip, code: time.map(() => 61) },
+  }
+
+  const rainyHtml = render(HourlyCard, { wx: baseWx, observed: { raining: true, rn1: 2 } })
+  const svgMatch = rainyHtml.match(/<svg[^>]*class="hs-svg"[\s\S]*?<\/svg>/)
+  assert.ok(svgMatch, 'SVG 그래프가 렌더링되어야 한다')
+  const svg = svgMatch[0]
+  assert.ok(svg.includes('class="hs-rainbar"'))
+  assert.ok(svg.includes('>2mm</text>'))
+  assert.ok(svg.includes('>0.6mm</text>'))
+  assert.ok(!svg.includes('기상청 관측'))
+  assert.ok(!svg.includes('hs-rainnext'))
+  assert.ok(!svg.includes('hs-rain-note'))
+  assert.ok(rainyHtml.includes('<p class="hs-rain-note">지금 비 와요 · 기상청 관측 (최근 1시간 2mm)</p>'))
+
+  const snowDryWx = { ...baseWx, hourly: { ...baseWx.hourly, precip: time.map(() => 0) } }
+  const snowHtml = render(HourlyCard, { wx: snowDryWx, observed: { raining: true, rn1: 0.5, snow: true } })
+  const snowSvg = snowHtml.match(/<svg[^>]*class="hs-svg"[\s\S]*?<\/svg>/)?.[0] ?? ''
+  assert.ok(snowSvg.includes('height="120"'), '예보 강수 막대가 없으면 빈 RAIN_H(30px) 공간을 차지하지 않는다')
+  assert.ok(!snowHtml.includes('hs-rainbar'))
+  assert.ok(!snowHtml.includes('> 강수량<'))
+  assert.ok(snowHtml.includes('<p class="hs-rain-note">지금 눈 와요 · 기상청 관측 (최근 1시간 0.5mm)</p>'))
+})
+

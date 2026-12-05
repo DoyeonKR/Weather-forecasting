@@ -98,6 +98,6 @@
 .air-outlook li b { white-space: normal; text-align: center; }
 .air-outlook li > span { font-size: 12px; text-align: center; }
 
-/* "비" 줄 — 막대 위 예상 강수량(3시간 합), 비가 멀면 "다음 비" 안내 (HourlyCard, lib/rainLane) */
+/* "비" 줄 — 막대 위 예상 강수량(3시간 합), 아래 별도 줄에 강수 안내 (HourlyCard, lib/rainLane) */
 .hs-rainamt { fill: var(--chart-rain); font-size: 12px; font-weight: 700; text-anchor: middle; font-variant-numeric: tabular-nums; }
-.hs-rainnext { fill: var(--chart-rain); font-size: 12px; font-weight: 700; }
+.hs-rain-note { margin: 4px 0 0 35px; color: var(--chart-rain); font-size: 12px; font-weight: 700; line-height: 1.45; word-break: keep-all; }

@@ -107,10 +107,8 @@ export default function HourlyCard({ wx, embedded = false, observed = null }: Pr
   // 강수확률(%): 예전 캐시에는 없을 수 있다. 30% 미만은 잡음이라 안 보여준다.
   const prob = idx.map((i) => probAll?.[i] ?? null)
   const anyProb = prob.some((p) => p !== null && p >= 30)
-  // "비" 줄 앞쪽 안내: 지금 관측된 비 > 비 올 수 있어요(확률↑·양 0) > 다음 비 (lib/rainLane)
+  // 그래프 아래 강수 안내: 지금 관측된 비 > 비 올 수 있어요(확률↑·양 0) > 다음 비 (lib/rainLane)
   const note = laneNote(pr, prob, observed, FIRST_N, NEXT_NOTE_MIN_COLS)
-  // 양이 한 번도 없어도 지금 비가 오거나 올 수 있으면 "비" 줄을 보여준다
-  const anyRain = anyRainAmount || note !== null
   const dates = idx.map((i) => new Date(time[i]))
   // 문자열의 시(HH)를 그대로 읽어 서머타임 전환일에도 현지 시각이 어긋나지 않게 한다
   const hours = idx.map((i) => Number(time[i].slice(11, 13)))
@@ -137,7 +135,7 @@ export default function HourlyCard({ wx, embedded = false, observed = null }: Pr
   const maxP = Math.max(...pr, 1)
   const rainTop = PAD_Y * 2 + CHART_H
   // 비가 없으면 강수 막대 자리를 비워 두지 않는다
-  const svgH = rainTop + (anyRain ? RAIN_H : 0)
+  const svgH = rainTop + (anyRainAmount ? RAIN_H : 0)
   // 날짜별로 칸을 묶는다 — 묶음 안에서 날짜 표시가 왼쪽에 붙어(sticky) 밀어도 지금 보는 날이 보인다
   const groups: number[][] = []
   dayStarts.forEach((s, k) => (s ? groups.push([k]) : groups[groups.length - 1].push(k)))
@@ -182,13 +180,13 @@ export default function HourlyCard({ wx, embedded = false, observed = null }: Pr
         <span>
           <i className="hl band cold" /> 더 쌀쌀
         </span>
-        {anyRain && <span><i className="hl band rain" /> 강수량</span>}
+        {anyRainAmount && <span><i className="hl band rain" /> 강수량</span>}
       </div>
 
       <div className="hs-plot">
       <div className="hs-axis" style={{ height: svgH, marginBottom: 6 + scrollbarHeight }} aria-hidden="true">
         {[0, .5, 1].map(f => <span key={f} style={{ top: PAD_Y + f * CHART_H }}>{Number((lo + (1 - f) * span).toFixed(1))}°</span>)}
-        {anyRain && <small style={{ top: rainTop }}>비</small>}
+        {anyRainAmount && <small style={{ top: rainTop }}>비</small>}
       </div>
       <div
         ref={scrollRef}
@@ -250,7 +248,8 @@ export default function HourlyCard({ wx, embedded = false, observed = null }: Pr
             {tNow.map((t, k) => (
               <circle key={`c${k}`} cx={x(k)} cy={y(t)} r={k === 0 ? 4.5 : 2.6} className={k === 0 ? 'hs-dot first' : 'hs-dot'} />
             ))}
-            {/* "비" 줄: 막대 + 위에 예상 강수량(3시간 합) */}
+            {/* "비" 줄: 바닥 기준선 + 막대 + 위에 예상 강수량(3시간 합) */}
+            {anyRainAmount && <line x1={0} x2={totalW} y1={rainTop + RAIN_H - 0.5} y2={rainTop + RAIN_H - 0.5} className="hs-grid" />}
             {pr.map((p, k) => {
               if (p < RAIN_MIN_MM) return null
               const h = Math.max(Math.min(p / maxP, 1) * BAR_H, 2)
@@ -262,21 +261,20 @@ export default function HourlyCard({ wx, embedded = false, observed = null }: Pr
                 </g>
               )
             })}
-            {/* 빈 줄 앞쪽 안내 — 지금 비(관측) / 비 올 수 있어요(확률) / 다음 비(멀리) */}
-            {note && (
-              <text x={8} y={rainTop + RAIN_H / 2 + 4} className="hs-rainnext">
-                {note.kind === 'now'
-                  ? `지금 비 와요 · 기상청 관측${note.mm !== null ? ` (최근 1시간 ${mm(note.mm)})` : ''}`
-                  : note.kind === 'chance'
-                    ? `비 올 수 있어요 · 최대 ${note.prob}% (예보 양은 0.1mm 미만)`
-                    : `다음 비 → ${dayLabel(dates[note.k], firstDay)} ${hours[note.k]}시쯤부터 약 ${mm(note.total)}`}
-              </text>
-            )}
           </svg>
         </div>
       </div>
       </div>
 
+      {note && (
+        <p className="hs-rain-note">
+          {note.kind === 'now'
+            ? `지금 ${observed?.snow ? '눈' : '비'} 와요 · 기상청 관측${note.mm !== null ? ` (최근 1시간 ${mm(note.mm)})` : ''}`
+            : note.kind === 'chance'
+              ? `비 올 수 있어요 · 최대 ${note.prob}% (예보 양은 0.1mm 미만)`
+              : `다음 비 → ${dayLabel(dates[note.k], firstDay)} ${hours[note.k]}시쯤부터 약 ${mm(note.total)}`}
+        </p>
+      )}
       <div className="hourly-foot muted small">{summary}</div>
       <table className="sr-only">
         <caption>시간대별 예보. 코랄 실선은 예보, 슬레이트 점선은 하루 전 같은 시각이며, 더 따뜻한 구간은 빨강, 더 쌀쌀한 구간은 파랑입니다.</caption>
