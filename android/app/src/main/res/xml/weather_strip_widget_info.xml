@@ -7,7 +7,7 @@
     android:minHeight="40dp"
     android:minResizeWidth="220dp"
     android:minResizeHeight="40dp"
-    android:previewImage="@mipmap/ic_launcher"
+    android:previewImage="@drawable/widget_preview_strip"
     android:previewLayout="@layout/widget_weather_strip"
     android:resizeMode="horizontal"
     android:targetCellWidth="4"

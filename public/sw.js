@@ -13,8 +13,9 @@ self.addEventListener('push', (e) => {
   e.waitUntil(
     self.registration.showNotification(data.title, {
       body: data.body,
-      icon: 'icon.svg',
-      badge: 'icon.svg',
+      // 안드로이드 크롬 웹 푸시는 SVG 알림 아이콘·배지를 지원하지 않아 PNG 를 쓴다
+      icon: 'icon-192.png',
+      badge: 'badge-96.png',
       data: { url: self.registration.scope },
     }),
   )
