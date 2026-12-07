@@ -18,9 +18,16 @@ interface Props {
   observed?: { raining: boolean; rn1: number | null; snow?: boolean } | null
 }
 
-/** 가까운 48시간은 1시간 간격, 이후는 3시간 간격 */
-const FINE_H = 48
-const STEP_H = 3
+/** 시간 간격 모드 (1시간 / 3시간) */
+type StepMode = '1h' | '3h'
+const STEP_KEY = 'eojeboda:hourlyStep'
+function loadStepMode(): StepMode {
+  try {
+    return localStorage.getItem(STEP_KEY) === '3h' ? '3h' : '1h'
+  } catch {
+    return '1h'
+  }
+}
 /** 한 칸 폭(px). 375 폭 카드에서 6칸이 보이도록 */
 const COL = 52
 const CHART_H = 96
@@ -30,8 +37,6 @@ const RAIN_H = 30
 const BAR_H = 15
 /** 비가 이만큼(칸) 넘게 떨어져 있으면 빈 "비" 줄에 "다음 비" 안내를 쓴다 (글자가 들어갈 자리) */
 const NEXT_NOTE_MIN_COLS = 5
-/** 첫 화면 요약·확률 안내가 보는 범위 (12시간, 1시간 간격 12칸) */
-const FIRST_N = 12
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
 
 function dayLabel(t: Date, today: Date): string {
@@ -52,7 +57,20 @@ export default function HourlyCard({ wx, embedded = false, observed = null }: Pr
   const [atEnd, setAtEnd] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const [scrollbarHeight, setScrollbarHeight] = useState(0)
+  const [stepMode, setStepMode] = useState<StepMode>(loadStepMode)
   const [pickedCol, setPickedCol] = useState<number | null>(null)
+
+  function changeStep(next: StepMode) {
+    if (next === stepMode) return
+    setStepMode(next)
+    setPickedCol(null)
+    try {
+      localStorage.setItem(STEP_KEY, next)
+    } catch {
+      // 저장소가 막힌 환경은 무시
+    }
+    scrollRef.current?.scrollTo({ left: 0 })
+  }
 
   // 끝에 닿았는지(오른쪽 흐림·버튼 숨김), 한 번이라도 밀어 봤는지(안내 숨김)
   useEffect(() => {
@@ -95,10 +113,12 @@ export default function HourlyCard({ wx, embedded = false, observed = null }: Pr
 
   // 기기 시간이 아니라 해당 지역 현지 시각 기준 (다른 시간대 즐겨찾기 대응)
   const start = 24 + wx.nowHourLocal
-  const { idx, spans } = hourlyColumns(temp, start, FINE_H, STEP_H)
+  const stepH = stepMode === '1h' ? 1 : 3
+  const { idx, spans } = hourlyColumns(temp, start, stepMode === '1h' ? temp.length : 0, stepH)
   if (idx.length < 6) return null
 
   const n = idx.length
+  const firstN = Math.min(stepMode === '1h' ? 12 : 6, n)
   const tNow = idx.map((i) => temp[i])
   const tPrev = idx.map((i) => temp[i - 24])
   // 칸마다 해당 칸이 덮는 시간(1시간 또는 3시간) 동안의 예상 강수량 (lib/rainLane)
@@ -108,7 +128,7 @@ export default function HourlyCard({ wx, embedded = false, observed = null }: Pr
   const prob = idx.map((i) => probAll?.[i] ?? null)
   const anyProb = prob.some((p) => p !== null && p >= 30)
   // 그래프 아래 강수 안내: 지금 관측된 비 > 비 올 수 있어요(확률↑·양 0) > 다음 비 (lib/rainLane)
-  const note = laneNote(pr, prob, observed, FIRST_N, NEXT_NOTE_MIN_COLS)
+  const note = laneNote(pr, prob, observed, firstN, NEXT_NOTE_MIN_COLS)
   const dates = idx.map((i) => new Date(time[i]))
   // 문자열의 시(HH)를 그대로 읽어 서머타임 전환일에도 현지 시각이 어긋나지 않게 한다
   const hours = idx.map((i) => Number(time[i].slice(11, 13)))
@@ -140,15 +160,15 @@ export default function HourlyCard({ wx, embedded = false, observed = null }: Pr
   const groups: number[][] = []
   dayStarts.forEach((s, k) => (s ? groups.push([k]) : groups[groups.length - 1].push(k)))
 
-  // 첫 화면 요약 — 앞으로 12시간(1시간 간격 12칸)에서 가장 많이 나온 날씨
-  const firstN = Math.min(FIRST_N, n)
+  // 첫 화면 요약 — 1시간 모드는 12시간, 3시간 모드는 15시간에서 가장 많이 나온 날씨
+  const firstSpanH = stepMode === '1h' ? firstN : (firstN - 1) * stepH
   const summary = (() => {
     const rainy = pr.slice(0, firstN).findIndex((p, k) => p >= 0.5 && k > 0)
     if (rainy > 0) return `${hours[rainy]}시쯤 비가 올 수 있어요`
     const counts = new Map<string, number>()
     for (const l of labels.slice(0, firstN)) counts.set(l, (counts.get(l) ?? 0) + 1)
     const main = [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0]
-    return `앞으로 ${firstN}시간 ${main.startsWith('대체로') ? main : `대체로 ${main}`}`
+    return `앞으로 ${firstSpanH}시간 ${main.startsWith('대체로') ? main : `대체로 ${main}`}`
   })()
   const days = dayStarts.filter(Boolean).length
   const Heading = embedded ? 'h3' : 'h2'
@@ -157,6 +177,24 @@ export default function HourlyCard({ wx, embedded = false, observed = null }: Pr
     <section className={`${embedded ? 'hourly-embedded' : 'card'} hourly-card`}>
       <div className="hourly-head">
         <Heading className="section-title">시간대별 기온·강수</Heading>
+        <div className="hs-step-toggle" role="group" aria-label="시간 간격 선택">
+          <button
+            type="button"
+            className={`hs-step-btn ${stepMode === '1h' ? 'active' : ''}`}
+            aria-pressed={stepMode === '1h'}
+            onClick={() => changeStep('1h')}
+          >
+            1시간
+          </button>
+          <button
+            type="button"
+            className={`hs-step-btn ${stepMode === '3h' ? 'active' : ''}`}
+            aria-pressed={stepMode === '3h'}
+            onClick={() => changeStep('3h')}
+          >
+            3시간
+          </button>
+        </div>
         {!atEnd && (
           <button
             type="button"
