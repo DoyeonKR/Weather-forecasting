@@ -9,7 +9,7 @@ import { iconTone, weatherIcon } from '../lib/weatherIcon'
 import { trackEvent } from '../lib/track'
 import DeltaPill from './DeltaPill'
 import { temperatureBands } from '../lib/chartBands'
-import { RAIN_MIN_MM, columnPrecip, laneNote, mm } from '../lib/rainLane'
+import { RAIN_MIN_MM, columnPrecip, hourlyColumns, laneNote, mm } from '../lib/rainLane'
 
 interface Props {
   wx: WeatherData
@@ -18,6 +18,8 @@ interface Props {
   observed?: { raining: boolean; rn1: number | null; snow?: boolean } | null
 }
 
+/** 가까운 48시간은 1시간 간격, 이후는 3시간 간격 */
+const FINE_H = 48
 const STEP_H = 3
 /** 한 칸 폭(px). 375 폭 카드에서 6칸이 보이도록 */
 const COL = 52
@@ -28,8 +30,8 @@ const RAIN_H = 30
 const BAR_H = 15
 /** 비가 이만큼(칸) 넘게 떨어져 있으면 빈 "비" 줄에 "다음 비" 안내를 쓴다 (글자가 들어갈 자리) */
 const NEXT_NOTE_MIN_COLS = 5
-/** 첫 화면 요약이 말하는 범위 (6칸) */
-const FIRST_N = 6
+/** 첫 화면 요약·확률 안내가 보는 범위 (12시간, 1시간 간격 12칸) */
+const FIRST_N = 12
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
 
 function dayLabel(t: Date, today: Date): string {
@@ -93,17 +95,14 @@ export default function HourlyCard({ wx, embedded = false, observed = null }: Pr
 
   // 기기 시간이 아니라 해당 지역 현지 시각 기준 (다른 시간대 즐겨찾기 대응)
   const start = 24 + wx.nowHourLocal
-  const idx: number[] = []
-  for (let i = start; i < temp.length; i += STEP_H) {
-    if (typeof temp[i] === 'number' && typeof temp[i - 24] === 'number') idx.push(i)
-  }
-  if (idx.length < FIRST_N) return null
+  const { idx, spans } = hourlyColumns(temp, start, FINE_H, STEP_H)
+  if (idx.length < 6) return null
 
   const n = idx.length
   const tNow = idx.map((i) => temp[i])
   const tPrev = idx.map((i) => temp[i - 24])
-  // 칸마다 그 시각부터 3시간 동안의 예상 강수량 (lib/rainLane)
-  const pr = columnPrecip(precip, idx, STEP_H)
+  // 칸마다 해당 칸이 덮는 시간(1시간 또는 3시간) 동안의 예상 강수량 (lib/rainLane)
+  const pr = columnPrecip(precip, idx, spans)
   const anyRainAmount = pr.some((p) => p >= RAIN_MIN_MM)
   // 강수확률(%): 예전 캐시에는 없을 수 있다. 30% 미만은 잡음이라 안 보여준다.
   const prob = idx.map((i) => probAll?.[i] ?? null)
@@ -141,15 +140,15 @@ export default function HourlyCard({ wx, embedded = false, observed = null }: Pr
   const groups: number[][] = []
   dayStarts.forEach((s, k) => (s ? groups.push([k]) : groups[groups.length - 1].push(k)))
 
-  // 첫 화면 요약 — 하루 전체 코드가 아니라 처음 6칸(15시간)에서 가장 많이 나온 날씨
-  const firstSpanH = (FIRST_N - 1) * STEP_H
+  // 첫 화면 요약 — 앞으로 12시간(1시간 간격 12칸)에서 가장 많이 나온 날씨
+  const firstN = Math.min(FIRST_N, n)
   const summary = (() => {
-    const rainy = pr.slice(0, FIRST_N).findIndex((p, k) => p >= 0.5 && k > 0)
+    const rainy = pr.slice(0, firstN).findIndex((p, k) => p >= 0.5 && k > 0)
     if (rainy > 0) return `${hours[rainy]}시쯤 비가 올 수 있어요`
     const counts = new Map<string, number>()
-    for (const l of labels.slice(0, FIRST_N)) counts.set(l, (counts.get(l) ?? 0) + 1)
+    for (const l of labels.slice(0, firstN)) counts.set(l, (counts.get(l) ?? 0) + 1)
     const main = [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0]
-    return `앞으로 ${firstSpanH}시간 ${main.startsWith('대체로') ? main : `대체로 ${main}`}`
+    return `앞으로 ${firstN}시간 ${main.startsWith('대체로') ? main : `대체로 ${main}`}`
   })()
   const days = dayStarts.filter(Boolean).length
   const Heading = embedded ? 'h3' : 'h2'
@@ -283,7 +282,7 @@ export default function HourlyCard({ wx, embedded = false, observed = null }: Pr
             {Math.round(tNow[pickedCol])}° (어제 {Math.round(tPrev[pickedCol])}°)
           </span>
           {prob[pickedCol] !== null && <span>강수확률 {prob[pickedCol]}%</span>}
-          {pr[pickedCol] >= RAIN_MIN_MM && <span>3시간 강수량 {mm(pr[pickedCol])}</span>}
+          {pr[pickedCol] >= RAIN_MIN_MM && <span>{spans[pickedCol]}시간 강수량 {mm(pr[pickedCol])}</span>}
         </div>
       )}
       {note && (
@@ -298,7 +297,7 @@ export default function HourlyCard({ wx, embedded = false, observed = null }: Pr
       <div className="hourly-foot muted small">{summary}</div>
       <table className="sr-only">
         <caption>시간대별 예보. 코랄 실선은 예보, 슬레이트 점선은 하루 전 같은 시각이며, 더 따뜻한 구간은 빨강, 더 쌀쌀한 구간은 파랑입니다.</caption>
-        <thead><tr><th>시각</th><th>날씨</th><th>기온</th><th>하루 전</th><th>강수확률</th><th>강수량(3시간)</th></tr></thead>
+        <thead><tr><th>시각</th><th>날씨</th><th>기온</th><th>하루 전</th><th>강수확률</th><th>강수량</th></tr></thead>
         <tbody>{idx.map((i, k) => <tr key={i}><th>{time[i].replace('T', ' ')}</th><td>{labels[k]}</td><td>{Math.round(tNow[k])}도</td><td>{Math.round(tPrev[k])}도</td><td>{prob[k] === null ? '정보 없음' : `${prob[k]}%`}</td><td>{mm(pr[k])}</td></tr>)}</tbody>
       </table>
     </section>

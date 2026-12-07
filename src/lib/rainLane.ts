@@ -1,11 +1,32 @@
 // 시간대별 카드의 "비" 줄 — 칸마다 예상 강수량, 그래프 아래에 강수 안내.
-// 칸은 3시간 간격이라 그 칸 시각부터 3시간 동안 내릴 양을 더한다 (예전에는 그 시각 한 시간치만 써서 적게 보였다).
+// 가까운 48시간은 1시간 간격, 그 이후(모레~7일)는 3시간 간격으로 칸을 나누고 각 칸이 덮는 시간만큼 강수량을 더한다.
 
-/** 칸별 강수량(mm): idx[k] 시각부터 step 시간 동안의 합 */
-export function columnPrecip(precip: (number | null | undefined)[], idx: number[], step: number): number[] {
-  return idx.map((i) => {
+/** 가까운 fineHours 시간은 1시간 간격, 이후는 coarseStep 시간 간격으로 칸 인덱스와 칸 폭(시간)을 만든다 */
+export function hourlyColumns(
+  temp: (number | null | undefined)[],
+  start: number,
+  fineHours = 48,
+  coarseStep = 3,
+): { idx: number[]; spans: number[] } {
+  const idx: number[] = []
+  const spans: number[] = []
+  for (let i = start; i < temp.length; ) {
+    const step = i - start < fineHours ? 1 : coarseStep
+    if (typeof temp[i] === 'number' && typeof temp[i - 24] === 'number') {
+      idx.push(i)
+      spans.push(step)
+    }
+    i += step
+  }
+  return { idx, spans }
+}
+
+/** 칸별 강수량(mm): idx[k] 시각부터 해당 칸이 덮는 시간(step 또는 spans[k]) 동안의 합 */
+export function columnPrecip(precip: (number | null | undefined)[], idx: number[], step: number | number[]): number[] {
+  return idx.map((i, k) => {
+    const span = Array.isArray(step) ? (step[k] ?? 1) : step
     let sum = 0
-    for (let j = i; j < i + step && j < precip.length; j++) {
+    for (let j = i; j < i + span && j < precip.length; j++) {
       const v = precip[j]
       if (typeof v === 'number' && v > 0) sum += v
     }
