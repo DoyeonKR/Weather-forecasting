@@ -28,7 +28,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
       - run: npm ci
       # 링크 미리보기 그림에 한글을 그릴 글꼴. 설치가 실패해도 배포는 계속하고, 그림만 기본 미리보기로 간다

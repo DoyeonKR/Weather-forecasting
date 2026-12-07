@@ -60,7 +60,7 @@ Deno.serve(async (req: Request) => {
   let data: unknown
   let snippet = ''
   try {
-    const res = await fetch(api)
+    const res = await fetch(api, { signal: AbortSignal.timeout(8_000) })
     const text = await res.text()
     snippet = text.slice(0, 200)
     try {

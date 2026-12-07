@@ -141,7 +141,7 @@ src/
 │   ├── usePlaces.ts   # 즐겨찾기·보는 지역·기본 지역·임시 지역 (지우기 되돌리기 포함)
 │   ├── useNotifySetup.ts # 알림 기준 지역·말투를 웹 푸시·앱 알림에 맞추기
 │   ├── usePlaceExtras.ts # 평년·기상특보 받기, 레이더 미리 받기
-│   ├── useWeatherMotion.ts · useToast.ts · useShowTop.ts · useStatsOpen.ts # 작은 화면 상태
+│   ├── useWeatherMotion.ts · useToast.ts · useShowTop.ts · usePullRefresh.ts · useStatsOpen.ts # 작은 화면 상태
 │   ├── jumpTo.ts      # 요약 칸 → 해당 섹션으로 내려가기
 │   └── geo.ts         # geolocation + 역지오코딩
 ├── components/

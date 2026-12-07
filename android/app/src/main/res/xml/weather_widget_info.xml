@@ -8,7 +8,7 @@
     android:minHeight="110dp"
     android:minResizeWidth="110dp"
     android:minResizeHeight="100dp"
-    android:previewImage="@mipmap/ic_launcher"
+    android:previewImage="@drawable/widget_preview_today"
     android:previewLayout="@layout/widget_weather_wide"
     android:resizeMode="horizontal|vertical"
     android:targetCellWidth="3"

@@ -17,6 +17,8 @@ export interface ShareInput {
   air?: string | null
   /** 오늘 챙길 것 한 줄 (받는 사람이 보는 그림이라 늘 기본 말투) */
   tip?: string | null
+  /** 해당 지역 UTC 오프셋(초) — 해외 지역 공유 카드 시각을 현지 시각으로 표시 */
+  utcOffsetSec?: number
 }
 
 /** sheet: 기기 공유 창을 못 써서 화면 시트로 넘김(그림·복사 버튼) */
@@ -106,7 +108,10 @@ export async function drawShareCard(s: ShareInput): Promise<Blob | null> {
   ctx.fill()
   ctx.fillStyle = '#ffffff'
   ctx.fillText(brand, 108, 132)
-  const date = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date())
+  const date =
+    typeof s.utcOffsetSec === 'number' && Number.isFinite(s.utcOffsetSec)
+      ? new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }).format(Date.now() + s.utcOffsetSec * 1000)
+      : new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date())
   ctx.fillStyle = 'rgba(255,255,255,0.92)'
   fitText(s.place, 80, 252, W - 160, 800, 60, 36)
   ctx.fillStyle = 'rgba(255,255,255,0.78)'

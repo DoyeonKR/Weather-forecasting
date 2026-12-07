@@ -229,6 +229,7 @@ public final class WidgetStore {
         v.setViewVisibility(R.id.w_pin, View.VISIBLE);
         v.setTextViewText(R.id.w_place, s.place.isEmpty() ? "우리 동네" : s.place);
         v.setTextViewText(R.id.w_time, new SimpleDateFormat("a h:mm", Locale.KOREA).format(new Date(s.at)));
+        v.setOnClickPendingIntent(R.id.w_time, refreshIntent(c));
         v.setImageViewResource(R.id.w_icon, icon(s.code, s.day));
         String t = Math.round(s.temp) + "°";
         v.setTextViewText(R.id.w_temp, t);
@@ -292,6 +293,7 @@ public final class WidgetStore {
         v.setViewVisibility(R.id.ww_drop, hasRain ? View.VISIBLE : View.GONE);
         v.setTextViewText(R.id.ww_rain, next != null ? next : hasRain ? s.rain + "%" : "");
         v.setTextViewText(R.id.ww_time, new SimpleDateFormat("a h:mm", Locale.KOREA).format(new Date(s.at)));
+        v.setOnClickPendingIntent(R.id.ww_time, refreshIntent(c));
 
         WidgetWeekDays.Day[] days = s.days == null ? new WidgetWeekDays.Day[0] : s.days;
         for (int k = 0; k < 4; k++) {
@@ -450,5 +452,11 @@ public final class WidgetStore {
         if (code == 85 || code == 86) return "소낙눈";
         if (code >= 95) return "뇌우";
         return "날씨";
+    }
+
+    /** 위젯 기준 시각을 누르면 앱을 열지 않고 백그라운드에서 날씨만 즉시 새로 받는다 */
+    private static PendingIntent refreshIntent(Context c) {
+        Intent i = new Intent(c, WeatherWidget.class).setAction(WeatherWidget.ACTION_REFRESH);
+        return PendingIntent.getBroadcast(c, 10, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 }

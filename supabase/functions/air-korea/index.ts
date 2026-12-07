@@ -21,7 +21,14 @@ interface Station {
 let stations: { at: number; list: Station[] } | null = null
 
 async function api(path: string): Promise<{ items: Record<string, unknown>[] } | { error: string }> {
-  const res = await fetch(`${BASE}/${path}${path.includes('?') ? '&' : '?'}serviceKey=${KEY}&returnType=json`)
+  let res: Response
+  try {
+    res = await fetch(`${BASE}/${path}${path.includes('?') ? '&' : '?'}serviceKey=${KEY}&returnType=json`, {
+      signal: AbortSignal.timeout(8_000),
+    })
+  } catch {
+    return { error: 'timeout' }
+  }
   const text = await res.text()
   try {
     const d = JSON.parse(text)

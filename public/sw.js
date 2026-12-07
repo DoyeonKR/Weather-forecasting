@@ -195,7 +195,12 @@ self.addEventListener('fetch', (e) => {
           fetch(request).then((res) => {
             if (res.ok && res.type === 'basic' && !res.redirected) {
               const copy = res.clone()
-              caches.open(CACHE).then((c) => c.put(request, copy))
+              caches.open(CACHE).then(async (c) => {
+                await c.put(request, copy)
+                // 하루 3회 배포 등으로 예전 해시 파일이 쌓이지 않게 최근 40개만 남긴다
+                const keys = (await c.keys()).filter((k) => k.url.includes('/assets/'))
+                if (keys.length > 40) await Promise.all(keys.slice(0, keys.length - 40).map((k) => c.delete(k)))
+              })
             }
             return res
           }),

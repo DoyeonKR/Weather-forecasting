@@ -20,6 +20,7 @@ import { useNotifySetup } from './lib/useNotifySetup'
 import { usePlaceExtras, useRadarWarmup } from './lib/usePlaceExtras'
 import { usePlaces } from './lib/usePlaces'
 import { useShowTop } from './lib/useShowTop'
+import { usePullRefresh } from './lib/usePullRefresh'
 import { useStatsOpen } from './lib/useStatsOpen'
 import { useToast } from './lib/useToast'
 import { useWeatherLoad } from './lib/useWeatherLoad'
@@ -77,12 +78,25 @@ export default function App() {
   const [commute, setCommute] = useState<CommutePrefs>(loadCommute)
   /** 기기 공유 창을 못 쓸 때 띄우는 시트 */
   const [sheet, setSheet] = useState<{ blob: Blob | null; text: string; shareUrl: string } | null>(null)
+  const pullRefresh = usePullRefresh(() => {
+    trackEvent('refresh', { via: 'pull' })
+    weather.load(selectedId)
+  }, status === 'loading' || statsOpen || sheet !== null)
 
   useEffect(() => {
     fetchTodayVisitors().then(setVisitors)
   }, [])
 
+  /** 도시 페이지(/c/busan/)·공유 링크(?lat=...)로 들어온 뒤 다른 지역으로 바꾸면 주소창을 루트로 정리한다 */
+  function cleanPlaceUrl() {
+    const base = import.meta.env.BASE_URL
+    if (location.pathname !== base || location.search) {
+      history.replaceState(null, '', `${base}${location.hash}`)
+    }
+  }
+
   function selectPlace(id: string) {
+    if (id !== selectedId) cleanPlaceUrl()
     if (id === 'current') weather.askLocationNext()
     if (id !== selectedId) trackEvent('place_select', { kind: id === 'current' ? 'current' : 'favorite' })
     if (id === selectedId) weather.load(id)
@@ -90,6 +104,7 @@ export default function App() {
   }
 
   function viewPlace(p: Place) {
+    if (p.id !== selectedId) cleanPlaceUrl()
     setTempPlace(p)
     if (p.id === selectedId) weather.load(p.id)
     else setSelectedId(p.id)
@@ -164,6 +179,7 @@ export default function App() {
         air: air ? GRADE_LABEL[air.grade] : null,
         // 받는 사람이 보는 그림 — 고른 말투(거친 말 포함)가 아니라 기본 말투로
         tip: buildGlance({ ...view.glanceArgs, persona: 'default' }).headline,
+        utcOffsetSec: wx.utcOffsetSec,
       },
       // 기기 공유 창을 못 쓰는 환경(앱 안 브라우저 등) — 그림을 화면에 띄운다
       (blob, text, shareUrl) => setSheet({ blob, text, shareUrl }),
@@ -221,6 +237,11 @@ export default function App() {
         />
       )}
       <BriefBanner wx={wx} resetKey={`${selectedId}|${loc.label}`} airGrade={air?.grade ?? null} airTomorrowGrade={air?.tomorrowMorning?.grade ?? null} persona={persona} />
+      {pullRefresh.pull > 12 && (
+        <div className="pull-indicator" role="status" aria-live="polite">
+          {pullRefresh.ready ? '놓으면 새로고침' : '당겨서 새로고침'}
+        </div>
+      )}
       <WeatherFx scene={view.scene} paused={motionPaused} />
       <div className={`shell journal-app has-brief ${theme} ${status === 'loading' ? 'refreshing' : ''}`}>
         <a className="skip-link" href="#weather-main">

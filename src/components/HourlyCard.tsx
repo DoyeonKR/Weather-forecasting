@@ -50,6 +50,7 @@ export default function HourlyCard({ wx, embedded = false, observed = null }: Pr
   const [atEnd, setAtEnd] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const [scrollbarHeight, setScrollbarHeight] = useState(0)
+  const [pickedCol, setPickedCol] = useState<number | null>(null)
 
   // 끝에 닿았는지(오른쪽 흐림·버튼 숨김), 한 번이라도 밀어 봤는지(안내 숨김)
   useEffect(() => {
@@ -210,7 +211,15 @@ export default function HourlyCard({ wx, embedded = false, observed = null }: Pr
                     const Icon = weatherIcon(labels[k], day)
                     const d = Math.round(tNow[k] - tPrev[k])
                     return (
-                      <div className={`hs-col ${k === 0 ? 'hs-current' : ''}`} key={idx[k]} style={{ width: COL }}>
+                      <div
+                        className={`hs-col hs-col-btn ${k === 0 ? 'hs-current' : ''} ${pickedCol === k ? 'picked' : ''}`}
+                        key={idx[k]}
+                        style={{ width: COL }}
+                        onClick={() => {
+                          if (drag.current?.moved) return
+                          setPickedCol((cur) => (cur === k ? null : k))
+                        }}
+                      >
                         <span className="hs-hour">{k === 0 ? '지금' : `${hours[k]}시`}</span>
                         <Icon size={22} weight="duotone" className={`wic-${iconTone(labels[k], day)}`} />
                         <strong className="hs-temp">{Math.round(tNow[k])}°</strong>
@@ -266,6 +275,17 @@ export default function HourlyCard({ wx, embedded = false, observed = null }: Pr
       </div>
       </div>
 
+      {pickedCol !== null && pickedCol < n && (
+        <div className="hs-pick-detail" role="status">
+          <strong>{pickedCol === 0 ? '지금' : `${dayLabel(dates[pickedCol], firstDay)} ${hours[pickedCol]}시`}</strong>
+          <span>{labels[pickedCol]}</span>
+          <span>
+            {Math.round(tNow[pickedCol])}° (어제 {Math.round(tPrev[pickedCol])}°)
+          </span>
+          {prob[pickedCol] !== null && <span>강수확률 {prob[pickedCol]}%</span>}
+          {pr[pickedCol] >= RAIN_MIN_MM && <span>3시간 강수량 {mm(pr[pickedCol])}</span>}
+        </div>
+      )}
       {note && (
         <p className="hs-rain-note">
           {note.kind === 'now'

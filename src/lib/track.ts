@@ -33,10 +33,17 @@ export function visitPath(pathname: string, search: string): string {
   return city ? `${root}?ref=city` : root
 }
 
+const BOT_UA = /HeadlessChrome|Playwright|Puppeteer|Lighthouse|Yeti|Googlebot|Bingbot|BingPreview|Slurp|DuckDuckBot|Baiduspider|YandexBot|crawler|spider|\bbot\b/i
+
+/** 자동화 브라우저·검색 봇은 실제 사용자 방문·이벤트 집계에서 뺀다 */
+export function isAutomatedBrowser(ua = typeof navigator !== 'undefined' ? navigator.userAgent : '', webdriver = typeof navigator !== 'undefined' ? Boolean(navigator.webdriver) : false): boolean {
+  return webdriver || BOT_UA.test(ua)
+}
+
 /** 앱 로드 시 1회 호출. 같은 브라우저 세션에서는 중복 기록하지 않음 */
 export function trackVisit(): void {
   try {
-    if (!import.meta.env.PROD) return // 개발 중에는 기록 안 함
+    if (!import.meta.env.PROD || isAutomatedBrowser()) return // 개발·봇은 기록 안 함
     // 세션이 아니라 KST 날짜 기준. 홈 화면 앱을 계속 열어두는 사용자가 집계에서 빠지지 않게.
     const day = kstDay()
     const KEY = 'eojeboda:tracked'
@@ -143,7 +150,7 @@ const lastSent = new Map<string, number>()
 
 export function trackEvent(name: EventName, props?: Record<string, string | number | boolean>): void {
   try {
-    if (!import.meta.env.PROD) return
+    if (!import.meta.env.PROD || isAutomatedBrowser()) return
     // 같은 동작을 연달아 누른 것은 한 번으로 (가로 스크롤처럼 여러 번 불리는 것 포함)
     const now = Date.now()
     if (now - (lastSent.get(name) ?? 0) < 1500) return

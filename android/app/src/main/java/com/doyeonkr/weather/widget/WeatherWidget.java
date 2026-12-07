@@ -3,11 +3,22 @@ package com.doyeonkr.weather.widget;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.Context;
+import android.content.Intent;
 import android.os.Bundle;
 
 /** 홈 화면 날씨 위젯. 그리기는 WidgetStore, 받아오기는 WidgetWorker. */
 public class WeatherWidget extends AppWidgetProvider {
+    static final String ACTION_REFRESH = "com.doyeonkr.weather.WIDGET_REFRESH";
     private static final long STALE_MS = 20 * 60 * 1000L;
+
+    @Override
+    public void onReceive(Context c, Intent intent) {
+        if (ACTION_REFRESH.equals(intent.getAction())) {
+            WidgetWorker.refreshNow(c);
+            return;
+        }
+        super.onReceive(c, intent);
+    }
 
     @Override
     public void onUpdate(Context c, AppWidgetManager m, int[] ids) {

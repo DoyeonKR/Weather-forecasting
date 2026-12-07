@@ -3733,3 +3733,48 @@ summary:active {
     animation: none;
   }
 }
+
+.foot-cities {
+  margin: 4px 0;
+  text-align: center;
+}
+.foot-cities summary {
+  cursor: pointer;
+  list-style: none;
+}
+.foot-cities summary::-webkit-details-marker {
+  display: none;
+}
+.foot-cities nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 10px;
+  margin-top: 8px;
+}
+.foot-city-link {
+  color: inherit;
+  font-size: 12px;
+  opacity: 0.78;
+  text-decoration: none;
+}
+.foot-city-link:hover {
+  opacity: 1;
+  text-decoration: underline;
+}
+
+.pull-indicator {
+  position: fixed;
+  top: calc(var(--brief-h, 0px) + var(--brief-top, 0px) + env(safe-area-inset-top) + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.86);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  pointer-events: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+}

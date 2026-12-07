@@ -12,6 +12,7 @@ import type { NotifyPlace } from './notifyPlace'
 import type { Place } from './places'
 import { trackEvent } from './track'
 import type { ToastMsg } from './useToast'
+import { resetAutoRetry } from '../components/BootScreens'
 import { fetchWeather, type WeatherData } from './weather'
 
 export type LoadStatus = 'loading' | 'ready' | 'error'
@@ -104,14 +105,17 @@ export function useWeatherLoad({ selectedId, setSelectedId, favorites, tempPlace
           inKoreaBounds(where.lat, where.lon) ? fetchKmaNow(where.lat, where.lon) : Promise.resolve(null),
         ])
         if (seq !== loadSeq.current) return
+        const isTemp = tempPlace?.id === id && !favorites.some((p) => p.id === id)
         // 지역 이름과 날씨는 같이 바뀌어야 한다. 먼저 바꾸면 갱신이 실패했을 때
         // 헤더는 부산, 기온은 서울 값인 화면이 그대로 남는다.
         setLoc(where)
         setWx(weather)
         setKmaNow(obs)
-        syncWidgetPlace(where) // 안드로이드 앱이면 홈 화면 위젯도 이 동네로
+        // 잠깐 검색·공유 링크로 둘러보는 임시 지역은 홈 화면 위젯 동네를 덮어쓰지 않는다
+        if (!isTemp) syncWidgetPlace(where)
         loadedId.current = id
         setFailHint(null)
+        resetAutoRetry()
         setStatus('ready')
         saveLast(id, { loc: where, wx: weather, kmaNow: obs, air: null })
         // 미세먼지는 날씨를 붙잡지 않도록 따로 받는다 (없으면 줄만 안 보인다)

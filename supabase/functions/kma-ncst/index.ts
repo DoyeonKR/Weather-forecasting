@@ -60,7 +60,12 @@ Deno.serve(async (req: Request) => {
     `?serviceKey=${KEY}&pageNo=1&numOfRows=20&dataType=JSON` +
     `&base_date=${bd}&base_time=${bt}&nx=${nx}&ny=${ny}`
 
-  const res = await fetch(api)
+  let res: Response
+  try {
+    res = await fetch(api, { signal: AbortSignal.timeout(8_000) })
+  } catch {
+    return new Response('upstream timeout', { status: 504, headers: cors })
+  }
   if (!res.ok) return new Response('upstream ' + res.status, { status: 502, headers: cors })
   const data = await res.json()
   const items = data?.response?.body?.items?.item

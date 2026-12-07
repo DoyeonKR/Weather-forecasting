@@ -103,7 +103,7 @@ jobs:
           cache: npm
 
       - if: steps.plan.outputs.build == 'true'
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21 # Capacitor 8 은 Java 21

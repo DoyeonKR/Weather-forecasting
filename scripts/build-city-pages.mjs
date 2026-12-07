@@ -16,19 +16,30 @@ const FONTS = [
   { files: ['/System/Library/Fonts/AppleSDGothicNeo.ttc'], family: 'Apple SD Gothic Neo' },
 ]
 
+const METEO_HOSTS = ['https://api.open-meteo.com/v1/forecast', 'https://historical-forecast-api.open-meteo.com/v1/forecast']
+
 async function fetchDays() {
-  const url = new URL('https://api.open-meteo.com/v1/forecast')
-  url.searchParams.set('latitude', cities.map((c) => c.lat).join(','))
-  url.searchParams.set('longitude', cities.map((c) => c.lon).join(','))
-  url.searchParams.set('daily', 'temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max')
-  url.searchParams.set('timezone', 'Asia/Seoul')
-  url.searchParams.set('past_days', '1')
-  url.searchParams.set('forecast_days', '2')
-  const res = await fetch(url, { signal: AbortSignal.timeout(20_000) })
-  if (!res.ok) throw new Error(`open-meteo ${res.status}`)
-  const json = await res.json()
-  const list = Array.isArray(json) ? json : [json]
-  return cities.map((_, i) => pickDays(list[i]))
+  let lastErr = null
+  for (const host of METEO_HOSTS) {
+    try {
+      const url = new URL(host)
+      url.searchParams.set('latitude', cities.map((c) => c.lat).join(','))
+      url.searchParams.set('longitude', cities.map((c) => c.lon).join(','))
+      url.searchParams.set('daily', 'temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max')
+      url.searchParams.set('timezone', 'Asia/Seoul')
+      url.searchParams.set('past_days', '1')
+      url.searchParams.set('forecast_days', '2')
+      const res = await fetch(url, { signal: AbortSignal.timeout(20_000) })
+      if (!res.ok) throw new Error(`${host} ${res.status}`)
+      const json = await res.json()
+      const list = Array.isArray(json) ? json : [json]
+      return cities.map((_, i) => pickDays(list[i]))
+    } catch (e) {
+      lastErr = e
+      console.warn(`[city-pages] ${host} 실패, 다음 서버 시도: ${e.message}`)
+    }
+  }
+  throw lastErr ?? new Error('open-meteo failed')
 }
 
 async function main() {

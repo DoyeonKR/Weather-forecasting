@@ -130,10 +130,12 @@ export default function AppNotifySection({
   /** 조건 알림 하나 켜기·끄기 (켜져 있으면 앱이 한 시간쯤마다 확인하는 일을 다시 건다) */
   async function toggleAlert(kind: 'rain' | 'air' | 'temp') {
     if (!info) return
+    const next = !info[kind]
     setBusy(true)
     try {
-      await appNotifyUpdate({ [kind]: !info[kind] })
+      await appNotifyUpdate({ [kind]: next })
       setInfo(await appNotifyInfo())
+      trackEvent(next ? 'rain_alert_on' : 'rain_alert_off', { kind, via: 'app' })
     } finally {
       setBusy(false)
     }

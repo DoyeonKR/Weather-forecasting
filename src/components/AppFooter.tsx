@@ -1,8 +1,10 @@
-// 바닥글 — 문의, 패밀리 사이트, 개인정보·데이터 출처, 패치 노트
+// 바닥글 — 문의, 패밀리 사이트, 주요 지역 페이지 링크, 개인정보·데이터 출처, 패치 노트
 import { ChatCircleDots, EnvelopeSimple } from '../icons'
+import cities from '../lib/cities.json'
 import { PARTNERS_NOTICE, partnersActive } from '../lib/partners'
 
 export default function AppFooter() {
+  const base = import.meta.env.BASE_URL
   return (
     <footer className="foot">
       <a className="feedback-btn kakao" href="https://open.kakao.com/o/sMM1eS0f" target="_blank" rel="noreferrer">
@@ -22,6 +24,16 @@ export default function AppFooter() {
           우리들의 하루 (커플 앱)
         </a>
       </p>
+      <details className="foot-cities">
+        <summary className="muted small">주요 지역 오늘 날씨 ({cities.length}곳)</summary>
+        <nav aria-label="주요 지역 오늘 날씨">
+          {cities.map((c) => (
+            <a key={c.slug} href={`${base}c/${c.slug}/`} className="foot-city-link">
+              {c.name}
+            </a>
+          ))}
+        </nav>
+      </details>
       {partnersActive() && <p className="muted small">{PARTNERS_NOTICE}</p>}
       <p className="muted small">
         위치는 날씨를 물어볼 때만 쓰고 기기 안에 둡니다. 알림을 켜면 알림 보낼 지역과 시간만

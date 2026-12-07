@@ -174,7 +174,14 @@ async function fetchForecastGrid(
   url.searchParams.set('forecast_minutely_15', String(FORECAST_STEPS + 4))
   url.searchParams.set('timeformat', 'unixtime')
   url.searchParams.set('timezone', 'auto')
-  const res = await fetch(url)
+  let res: Response
+  try {
+    res = await fetch(url, { signal: AbortSignal.timeout(12_000) })
+  } catch {
+    const stale = readGridCache(lat, lon, 2 * 60 * 60 * 1000)
+    if (stale) return stale
+    throw new Error('forecast grid fetch failed')
+  }
   if (!res.ok) {
     // 한도 초과 등 실패 시 오래된 캐시라도 사용 (최대 2시간)
     const stale = readGridCache(lat, lon, 2 * 60 * 60 * 1000)
