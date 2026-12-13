@@ -12,7 +12,7 @@ import type { NotifyPlace } from './notifyPlace'
 import type { Place } from './places'
 import { trackEvent } from './track'
 import type { ToastMsg } from './useToast'
-import { resetAutoRetry } from '../components/BootScreens'
+import { resetAutoRetry } from './autoRetry'
 import { fetchWeather, type WeatherData } from './weather'
 
 export type LoadStatus = 'loading' | 'ready' | 'error'

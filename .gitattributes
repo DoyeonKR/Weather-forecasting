@@ -1,0 +1,6 @@
+# 어느 PC 에서 꺼내도 줄바꿈은 LF — Windows(core.autocrlf=true)에서 CRLF 로 꺼내면
+# 파일 내용을 읽는 테스트(icons · persona-lines · track-events)가 깨졌다.
+* text=auto eol=lf
+# Windows 배치 파일만 CRLF 여야 돈다
+*.bat text eol=crlf
+*.cmd text eol=crlf

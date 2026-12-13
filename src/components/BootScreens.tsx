@@ -1,6 +1,7 @@
 // 날씨를 아직 못 그릴 때의 화면 — 첫 로딩(뼈대)과 첫 로딩 실패
 // 지역 전환 등 갱신 중에는 이 화면 대신 기존 화면을 유지한다
 import { useEffect, useRef, useState } from 'react'
+import { countAutoRetry, nextAutoRetryWait } from '../lib/autoRetry'
 
 export function LoadingScreen({ theme }: { theme: string }) {
   return (
@@ -33,22 +34,12 @@ interface FailProps {
   onUseCurrent: () => void
 }
 
-/** 저절로 다시 받기까지 기다리는 초 — 실패할 때마다 길게, 세 번 뒤에는 손으로만 */
-const AUTO_RETRY_S = [10, 30, 60]
-// 실패 화면은 다시 받는 동안 사라졌다 다시 나타난다(뼈대 화면) → 횟수는 화면 밖에 둔다
-let autoTries = 0
-
-/** 날씨를 정상적으로 불러온 뒤 자동 재시도 횟수를 초기화한다 */
-export function resetAutoRetry(): void {
-  autoTries = 0
-}
-
 /**
  * 처음 열 때 날씨를 못 받은 화면. 예전에는 회색 바탕에 문장 하나와 「다시 시도」만 있어서
  * 무슨 앱인지, 기다리면 되는지 다시 눌러야 하는지 알 수 없었다.
  */
 export function LoadFailScreen({ failHint, online, canUseCurrent, onRetry, onUseCurrent }: FailProps) {
-  const wait = AUTO_RETRY_S[autoTries]
+  const wait = nextAutoRetryWait()
   const [left, setLeft] = useState(wait ?? 0)
   const auto = online && wait !== undefined
   useEffect(() => {
@@ -64,7 +55,7 @@ export function LoadFailScreen({ failHint, online, canUseCurrent, onRetry, onUse
   useEffect(() => {
     if (!auto || left > 0 || fired.current) return
     fired.current = true
-    autoTries++
+    countAutoRetry()
     onRetry()
   }, [auto, left, onRetry])
 

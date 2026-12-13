@@ -137,6 +137,7 @@ src/
 │   ├── favoriteList.ts # 즐겨찾기 목록 더하기·옮기기·순서 바꾸기 (순수 함수)
 │   ├── units.ts       # 화면 단위 (바람 km/h → m/s, 받은 시각 "09:05", 지역 현지 날짜)
 │   ├── appView.ts     # 메인 화면 값 계산 — 밤엔 내일 기준, 관측 비 우선, 디테일 줄 (순수 함수)
+│   ├── autoRetry.ts      # 첫 로딩 실패 화면의 저절로 다시 받기 횟수(10·30·60초)
 │   ├── useWeatherLoad.ts # 고른 지역 날씨 받기·캐시 먼저 보여주기·다시 볼 때·재연결 때 새로 받기
 │   ├── usePlaces.ts   # 즐겨찾기·보는 지역·기본 지역·임시 지역 (지우기 되돌리기 포함)
 │   ├── useNotifySetup.ts # 알림 기준 지역·말투를 웹 푸시·앱 알림에 맞추기
@@ -216,6 +217,7 @@ android/app/src/
 ├── test/java/.../notify/             # BriefTest·SlotTest (./gradlew testDebugUnitTest)
 └── debug/  # 디버그 빌드에만: 위젯 미리보기 화면, 업데이트 시험용 설정
 scripts/
+├── test.mjs                   # npm test — test/*.test.mjs 를 모두 돌린다 (Windows·Node 20 에서도 같은 목록)
 ├── export-persona-lines.mjs   # persona.ts → 앱 알림 말투 문구 (test/persona-lines.test.mjs 가 어긋남을 잡는다)
 ├── build-icons.mjs            # src/icons.ts 만들기 — 새 아이콘을 쓰면 한 번 돌린다 (test/icons.test.mjs 가 어긋남을 잡는다)
 ├── android-release-notes.sh   # CHANGELOG → 릴리스 노트 (자동·손 릴리스 공통)
@@ -235,12 +237,14 @@ npm install
 npm run dev      # http://localhost:5173/Weather-forecasting/
 npm run build    # 프로덕션 빌드 (dist/)
 npm run typecheck # 타입 체크 (tsc -b, 루트 tsconfig 는 files:[] 라 --noEmit 만으로는 0개를 본다)
-npm test         # 판단 로직 테스트
+npm test         # 판단 로직 테스트 (scripts/test.mjs)
 node scripts/build-icons.mjs # 아이콘을 새로 쓰거나 굵기를 바꿨을 때 src/icons.ts 다시 만들기
 ```
 
 아이콘은 `'@phosphor-icons/react'` 가 아니라 `src/icons.ts`(`./icons`, `../icons`)에서 가져온다.
 패키지는 아이콘마다 굵기 6종을 통째로 실어 첫 화면 JS 의 절반(162kB)이 아이콘이었다. 생성 파일은 쓰는 아이콘·굵기만 담는다.
+
+줄바꿈은 LF 로 맞춘다(`.gitattributes`) — Windows 에서 CRLF 로 꺼내면 파일 내용을 읽는 테스트가 깨진다.
 
 CSS 는 `App.css → journal.css → atmosphere.css → artwork.css → charts.css` 순서로 불러온다.
 처음 어두운 화면용 `App.css` 를 밝은 화면으로 바꿀 때 뒤 파일들이 같은 선택자를 덮어써서, 고쳐도 화면이 안 바뀌는 선언이 600곳 가까이 쌓였다(2026-12 정리).
