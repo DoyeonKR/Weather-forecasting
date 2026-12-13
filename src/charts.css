@@ -35,7 +35,7 @@
 .hs-plot { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 3px; }
 .hs-axis { position: relative; align-self: end; margin-bottom: 6px; color: #626b72; font-size: 12px; font-variant-numeric: tabular-nums; }
 .hs-axis > span { position: absolute; right: 3px; transform: translateY(-50%); }
-.hs-axis > small { position: absolute; right: 6px; font: inherit; color: var(--chart-rain); }
+.hs-axis > small { position: absolute; right: 6px; transform: translateY(-50%); font: inherit; color: var(--chart-rain); }
 .hs-plot .hourly-scroll { margin: 10px 0 0; }
 .hs-grid { stroke: var(--chart-grid); stroke-dasharray: 2 4; }
 .hs-daysep { stroke: #c2c8cd; stroke-dasharray: 3 4; }
@@ -108,3 +108,10 @@
 .hs-step-toggle { display: inline-flex; align-items: center; padding: 2px; border-radius: 999px; background: #f1f1ee; border: 1px solid #e4e4e0; }
 .hs-step-btn { border: 0; background: transparent; color: #666; font-size: 12px; font-weight: 650; padding: 4px 9px; border-radius: 999px; cursor: pointer; line-height: 1.2; white-space: nowrap; }
 .hs-step-btn.active { background: #fff; color: #1f2937; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
+
+/* 밀 때 세로 범위가 바뀌면(HourlyCard 의 보이는 칸 기준) 선이 툭 튀지 않고 미끄러지게 — d · cy 전환을 지원하는 브라우저에서만 */
+.hs-line, .hs-line-halo, .hs-band { transition: d .3s ease; }
+.hs-dot { transition: cy .3s ease; }
+@media (prefers-reduced-motion: reduce) { .hs-line, .hs-line-halo, .hs-band, .hs-dot { transition: none; } }
+/* 폰: 범례 네 개가 한 줄에 들어가게 */
+@media (max-width: 420px) { .hs-legend { font-size: 11.5px; gap: 6px 10px; } }

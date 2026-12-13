@@ -59,6 +59,8 @@ export default function HourlyCard({ wx, embedded = false, observed = null }: Pr
   const [scrollbarHeight, setScrollbarHeight] = useState(0)
   const [stepMode, setStepMode] = useState<StepMode>(loadStepMode)
   const [pickedCol, setPickedCol] = useState<number | null>(null)
+  /** 지금 화면에 보이는 칸 [처음, 끝) — 세로 범위를 이 구간에 맞춘다 */
+  const [view, setView] = useState<[number, number]>([0, 7])
 
   function changeStep(next: StepMode) {
     if (next === stepMode) return
@@ -79,6 +81,9 @@ export default function HourlyCard({ wx, embedded = false, observed = null }: Pr
     const onScroll = () => {
       setScrollbarHeight(el.offsetHeight - el.clientHeight)
       setAtEnd(el.scrollLeft + el.clientWidth >= el.scrollWidth - 4)
+      const from = Math.floor(el.scrollLeft / COL)
+      const to = Math.ceil((el.scrollLeft + el.clientWidth) / COL)
+      setView((v) => (v[0] === from && v[1] === to ? v : [from, to]))
       if (el.scrollLeft > 8) {
         setScrolled((was) => {
           if (!was) trackEvent('hourly_scroll')
@@ -139,7 +144,11 @@ export default function HourlyCard({ wx, embedded = false, observed = null }: Pr
   /** 새 날이 시작되는 칸 (첫 칸 포함) */
   const dayStarts = idx.map((_, k) => k === 0 || dates[k].getDate() !== dates[k - 1].getDate())
 
-  const all = [...tNow, ...tPrev]
+  // 세로 범위는 화면에 보이는 칸(+양옆 한 칸)만으로 — 8일 전체로 잡으면 오늘 몇 도 차이가 납작한 선이 됐다.
+  // 밀면 범위가 따라 바뀐다. 화면 밖 칸은 그래프 위아래로 나가도 보이지 않는다(svg 가 잘라 낸다).
+  const v0 = Math.max(0, Math.min(view[0] - 1, n - 2))
+  const v1 = Math.min(n, Math.max(view[1] + 1, v0 + 2))
+  const all = [...tNow.slice(v0, v1), ...tPrev.slice(v0, v1)]
   const lo = Math.floor(Math.min(...all)) - 1
   const hi = Math.ceil(Math.max(...all)) + 1
   const span = Math.max(hi - lo, 4)
@@ -218,13 +227,12 @@ export default function HourlyCard({ wx, embedded = false, observed = null }: Pr
         <span>
           <i className="hl band cold" /> 더 쌀쌀
         </span>
-        {anyRainAmount && <span><i className="hl band rain" /> 강수량</span>}
       </div>
 
       <div className="hs-plot">
       <div className="hs-axis" style={{ height: svgH, marginBottom: 6 + scrollbarHeight }} aria-hidden="true">
         {[0, .5, 1].map(f => <span key={f} style={{ top: PAD_Y + f * CHART_H }}>{Number((lo + (1 - f) * span).toFixed(1))}°</span>)}
-        {anyRainAmount && <small style={{ top: rainTop }}>비</small>}
+        {anyRainAmount && <small style={{ top: rainTop + RAIN_H - BAR_H / 2 }}>비</small>}
       </div>
       <div
         ref={scrollRef}

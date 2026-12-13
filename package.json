@@ -1,7 +1,7 @@
 {
   "name": "eojeboda",
   "private": true,
-  "version": "1.0.130",
+  "version": "1.0.131",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,7 +9,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "typecheck": "tsc -b --force",
-    "test": "node --test test/*.mjs"
+    "test": "node scripts/test.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.2",

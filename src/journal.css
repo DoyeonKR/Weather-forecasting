@@ -332,6 +332,11 @@ button:disabled { cursor: default; }
    같은 말을 두 번 하는 소제목·요약·범례·표 머리를 걷어낸다. 정보(숫자·그래프)는 그대로 */
 .journal-flow .hourly-head > .section-title { display: none; }
 .journal-flow .hourly-head { justify-content: flex-end; margin: -60px 0 18px auto; width: max-content; }
+/* 폰: 1시간/3시간 토글이 들어오며(v1.0.130) 머리줄이 넓어져 위로 끌어올리면 "오늘의 흐름" 제목을 덮었다.
+   좁은 화면에서는 제목 아래 한 줄로 — 토글은 왼쪽, "N일치 보기"는 오른쪽 */
+@media (max-width: 560px) {
+  .journal-flow .hourly-head { justify-content: space-between; margin: 0 0 14px; width: auto; }
+}
 .journal-flow .hourly-foot { display: none; }
 .journal-detail-copy small { display: none; }
 
