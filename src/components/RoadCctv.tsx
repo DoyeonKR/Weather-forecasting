@@ -1,15 +1,17 @@
-// 동네 CCTV — 보고 있는 동네에서 2km 안의 도로 영상을 누르지 않아도 바로 튼다.
+// 동네 CCTV — 보고 있는 동네에서 가장 가까운 도로 영상을 누르지 않아도 바로 튼다.
 // 화면에 보일 때만 받고, 한 번에 30초까지만 튼다 (계속 틀면 데이터를 1분에 8~22MB 쓴다).
-// 가까운 카메라가 없거나 영상이 안 나오면 칸을 통째로 숨긴다.
+// 30km 안에 카메라가 없거나 영상이 안 나오면 칸을 통째로 숨긴다.
 import { useEffect, useRef, useState } from 'react'
 import { Play, VideoCamera } from '../icons'
-import { fetchDong, loadCameras, type RoadCamera } from '../lib/cctv'
+import { CCTV_NEAR_KM, fetchDong, loadCameras, type RoadCamera } from '../lib/cctv'
 
 const PLAY_MS = 30_000
 /** 파주 영상은 10초씩 잘라 보내 빠른 인터넷에서도 7초쯤 걸린다 — 느린 폰에서 고장으로 오해하지 않게 넉넉히 */
 const START_TIMEOUT_MS = 25_000
 /** 교통정보센터가 가끔 잠깐 끊긴다 (서버도 이미 세 번 시도한 뒤다) */
 const RETRY_MS = [500, 5_000, 20_000]
+/** 위 칸이 늦게 채워지거나 살짝 스크롤해도 화면에서 잠깐 벗어난다. 그때마다 끊으면 7초짜리 시작을 처음부터 되풀이한다 */
+const LEAVE_MS = 3_000
 
 type Phase = 'loading' | 'playing' | 'stopped'
 
@@ -150,7 +152,13 @@ export default function RoadCctv({ lat, lon, label }: { lat: number; lon: number
     const el = boxRef.current
     if (!has || !el) return
     let inView = false
-    const update = () => setOnScreen(inView && document.visibilityState === 'visible')
+    let leave: number | undefined
+    const update = () => {
+      window.clearTimeout(leave)
+      if (document.visibilityState !== 'visible') setOnScreen(false)
+      else if (inView) setOnScreen(true)
+      else leave = window.setTimeout(() => setOnScreen(false), LEAVE_MS)
+    }
     const io = new IntersectionObserver(
       ([e]) => {
         inView = e.isIntersecting
@@ -162,6 +170,7 @@ export default function RoadCctv({ lat, lon, label }: { lat: number; lon: number
     document.addEventListener('visibilitychange', update)
     return () => {
       io.disconnect()
+      window.clearTimeout(leave)
       document.removeEventListener('visibilitychange', update)
     }
   }, [has])
@@ -169,6 +178,7 @@ export default function RoadCctv({ lat, lon, label }: { lat: number; lon: number
   if (!has) return null
   const at = Math.min(index, cameras.length - 1)
   const cam = cameras[at]
+  const place = dong ?? label.replace(' (기본 위치)', '')
 
   function show(i: number) {
     const track = trackRef.current
@@ -179,7 +189,7 @@ export default function RoadCctv({ lat, lon, label }: { lat: number; lon: number
   return (
     <section className="card cctv-card" ref={boxRef} aria-labelledby="cctv-title">
       <h2 className="section-title cctv-title" id="cctv-title">
-        <VideoCamera size={18} weight="duotone" aria-hidden /> 지금 {dong ?? label.replace(' (기본 위치)', '')} 근처
+        <VideoCamera size={18} weight="duotone" aria-hidden /> {cameras[0].km <= CCTV_NEAR_KM ? `지금 ${place} 근처` : `${place}에서 가장 가까운 CCTV`}
       </h2>
       <div
         className="cctv-track"

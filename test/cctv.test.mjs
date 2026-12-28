@@ -1,4 +1,4 @@
-// 동네 CCTV 고르기 — 다른 동네 영상이 "우리 동네"로 나오지 않는지
+// 동네 CCTV 고르기 — 근처가 있으면 근처만, 없으면 실제로 나오는 가장 가까운 카메라
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
@@ -17,7 +17,7 @@ const built = esbuild.buildSync({
 })
 const mod = { exports: {} }
 new Function('module', 'exports', 'require', built.outputFiles[0].text)(mod, mod.exports, require)
-const { pajuNear, mergeCameras, cleanCameraName, loadCameras, fetchDong } = mod.exports
+const { pajuNear, mergeCameras, cleanCameraName, loadCameras, fetchDong, isDownSign, chooseCameras, findLiveCameras } = mod.exports
 
 const signal = new AbortController().signal
 const cam = (name, km, url = `https://v/${name}`) => ({ name, km, url })
@@ -31,18 +31,19 @@ async function withFetch(fn, run) {
   }
 }
 
-test('파주 금촌동은 가까운 시내 카메라, 서울 상암동은 없음', () => {
+test('파주 카메라: 금촌동은 바로 옆, 상암동은 30km 안이라 후보, 부산은 없음', () => {
   const near = pajuNear(37.76, 126.775)
   assert.ok(near.some((c) => c.name === '금촌로타리' && c.km <= 0.5))
-  assert.ok(near.every((c) => c.km <= 2 && c.url.startsWith('https://')))
-  assert.deepEqual(pajuNear(37.578, 126.892), [])
+  assert.ok(near.length === 5 && near.every((c) => c.km <= 2 && c.url.startsWith('https://')))
+  const far = pajuNear(37.578, 126.892)
+  assert.ok(far.length === 5 && far[0].km > 2 && far[0].km <= far[4].km)
+  assert.deepEqual(pajuNear(35.163, 129.163), [])
 })
 
-test('가까운 순으로 합치고 5개까지, 2km 밖·http·깨진 값은 뺀다', () => {
-  const its = { cameras: [cam('[경부선] 서초', 1.9), cam('far', 2.4), cam('plain', 0.1, 'http://v/x'), { name: 'broken' }, null] }
+test('가까운 순으로 합치고, 30km 밖·http·깨진 값은 뺀다', () => {
+  const its = { cameras: [cam('[경부선] 서초', 1.9), cam('far', 30.4), cam('plain', 0.1, 'http://v/x'), { name: 'broken' }, null] }
   const r = mergeCameras(its, [{ ...cam('금촌로타리', 0.3), source: '파주시' }])
   assert.deepEqual(r.map((c) => [c.name, c.source]), [['금촌로타리', '파주시'], ['경부선 서초', '국가교통정보센터']])
-  assert.equal(mergeCameras({ cameras: Array.from({ length: 9 }, (_, i) => cam(`c${i}`, 1)) }, []).length, 5)
   for (const bad of [null, {}, { cameras: 'x' }, { error: 'upstream' }]) assert.deepEqual(mergeCameras(bad, []), [])
 })
 
@@ -53,10 +54,10 @@ test('카메라 이름의 대괄호를 푼다', () => {
 
 test('목록 받기 실패(failed)와 카메라 없는 동네를 구분하고, 실패해도 파주 카메라는 남는다', async () => {
   const down = async () => new Response('{"error":"upstream"}', { status: 502 })
-  assert.deepEqual(await withFetch(down, () => loadCameras(37.47, 127.039, signal)), { cameras: [], failed: true })
+  assert.deepEqual(await withFetch(down, () => loadCameras(36.351, 127.385, signal)), { cameras: [], failed: true })
   assert.ok((await withFetch(down, () => loadCameras(37.76, 126.775, signal))).cameras.length > 0)
   const none = async () => new Response('{"cameras":[]}')
-  assert.deepEqual(await withFetch(none, () => loadCameras(37.578, 126.892, signal)), { cameras: [], failed: false })
+  assert.deepEqual(await withFetch(none, () => loadCameras(35.163, 129.163, signal)), { cameras: [], failed: false })
 })
 
 test('해외는 부르지 않고, 좌표는 100m 정밀도로 줄여 보낸다', async () => {
@@ -80,18 +81,45 @@ test('끊기면 서울 서버로 정해 다시 부르고, 같은 동네의 마�
   const realNow = Date.now
   try {
     const urls = []
-    const ok = async (u) => (urls.push(String(u)), new Response(JSON.stringify({ cameras: [cam('[경부선] 양재', 1)] })))
-    const down = async (u) => (urls.push(String(u)), new Response('{}', { status: 502 }))
-    await withFetch(ok, () => loadCameras(37.47, 127.039, signal))
-    const again = await withFetch(down, () => loadCameras(37.47, 127.039, signal, 1))
+    const note = (u) => String(u).includes('road-cctv') && urls.push(String(u))
+    const ok = async (u) => (note(u), new Response(JSON.stringify({ cameras: [cam('[경부선] 양재', 1)] })))
+    const down = async (u) => (note(u), new Response('{}', { status: 502 }))
+    await withFetch(ok, () => loadCameras(36.351, 127.385, signal))
+    const again = await withFetch(down, () => loadCameras(36.351, 127.385, signal, 1))
     assert.deepEqual([again.failed, again.cameras.map((c) => c.name)], [true, ['경부선 양재']])
     assert.ok(!urls[0].includes('Region') && urls[1].includes('forceFunctionRegion=ap-northeast-2'))
     // 다른 동네에는 쓰지 않는다
-    assert.deepEqual((await withFetch(down, () => loadCameras(37.578, 126.892, signal))).cameras, [])
+    assert.deepEqual((await withFetch(down, () => loadCameras(35.163, 129.163, signal))).cameras, [])
     Date.now = () => realNow() + 61 * 60_000
-    assert.deepEqual((await withFetch(down, () => loadCameras(37.47, 127.039, signal))).cameras, [])
+    assert.deepEqual((await withFetch(down, () => loadCameras(36.351, 127.385, signal))).cameras, [])
   } finally {
     Date.now = realNow
     delete globalThis.localStorage
   }
+})
+
+test('"CCTV 점검 중" 그림만 보내는 카메라는 빼고, 진짜 영상과 확인 못 한 카메라는 남긴다', async () => {
+  const list = (bw) => `#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=${bw},AVERAGE-BANDWIDTH=20000,RESOLUTION=720x480\nchunk.m3u8`
+  assert.equal(isDownSign(list(18768)), true)
+  assert.equal(isDownSign(list(837728)), false)
+  assert.equal(isDownSign('#EXTM3U\n#EXTINF:10,\na.ts'), false)
+  const reply = async (u) => {
+    if (u.endsWith('error')) throw new TypeError('network')
+    return new Response(list(u.endsWith('sign') ? 18768 : 1003168))
+  }
+  const cams = [cam('sign', 0.1), cam('real', 0.2), cam('error', 0.3), ...Array.from({ length: 6 }, (_, i) => cam(`r${i}`, 1))]
+  const r = await withFetch(reply, () => findLiveCameras(cams, signal))
+  assert.deepEqual(r.map((c) => c.name), ['real', 'error', 'r0', 'r1', 'r2'])
+  // 가까운 12개가 모두 점검 중이면 그다음으로 가까운 진짜 영상까지 찾아간다
+  const signs = Array.from({ length: 12 }, (_, i) => cam(`${i}sign`, 1 + i / 10))
+  const next = await withFetch(reply, () => findLiveCameras([...signs, cam('a', 8), cam('b', 9)], signal))
+  assert.deepEqual(next.map((c) => c.name), ['a', 'b'])
+  assert.deepEqual(await withFetch(reply, () => findLiveCameras(signs, signal)), [])
+})
+
+test('2km 안에 있으면 그것만 5개까지, 없으면 가장 가까운 3개', () => {
+  const at = (...kms) => kms.map((k) => cam(`k${k}`, k))
+  assert.deepEqual(chooseCameras(at(0.5, 1.9, 2.1, 8)).map((c) => c.km), [0.5, 1.9])
+  assert.equal(chooseCameras(at(0.1, 0.2, 0.3, 0.4, 0.5, 0.6)).length, 5)
+  assert.deepEqual(chooseCameras(at(3.5, 4, 9, 12)).map((c) => c.km), [3.5, 4, 9])
 })

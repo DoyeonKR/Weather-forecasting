@@ -1,5 +1,5 @@
 // 동네 근처 도로 CCTV 목록 — 국가교통정보센터(ITS) 고속도로·국도 영상 주소. 인증키는 서버에만 보관
-// GET ?lat=..&lon=.. → { cameras: [{ name, km, url }] } (2km 안, 가까운 순 최대 5개)
+// GET ?lat=..&lon=.. → { cameras: [{ name, km, url }] } (30km 안, 가까운 순 최대 20개 — 화면이 점검 중인 카메라를 빼고 고른다)
 // GET ?refresh=1     → 전국 목록을 받아 public.weather_cctv 에 저장 (pg_cron 이 3분마다 부르고, 8분 안에 받은 목록이 있으면 건너뛴다)
 // 비밀값: ITS_API_KEY (its.go.kr 오픈데이터 인증키). 표: supabase/sql/weather_cctv.sql
 // 영상 자체는 사용자 기기가 영상 서버에서 직접 받는다 (여기를 거치면 무료 전송량을 다 쓴다).
@@ -7,15 +7,16 @@ const KEY = Deno.env.get('ITS_API_KEY') ?? ''
 const DB = `${Deno.env.get('SUPABASE_URL')}/rest/v1`
 const DB_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
 const API = 'https://openapi.its.go.kr:9443/cctvInfo'
-const MAX_KM = 2
+const MAX_CAMERAS = 20
+// 좁은 곳부터 찾고 모자라면 넓힌다 — 도심에서 30km 를 한 번에 읽으면 500개가 넘는다
+const STEPS_KM = [2, 5, 12, 30]
+const MAX_KM = 30
 
 // ITS 는 가끔 1분 넘게 응답하지 않는다. 될 때는 금방 답하므로 길게 기다리지 않고 짧게 여러 번 시도한다.
 const NEAR_TRY_MS = [2_000, 2_500, 3_000]
 const ALL_TRY_MS = [12_000, 12_000, 12_000, 12_000]
 const MIN_REFRESH_MS = 8 * 60_000
-// 이보다 오래된 저장 목록은 영상 주소가 만료됐을 수 있어 ITS 에 먼저 물어본다 (2026-12-28: 43분 된 주소는 열렸다)
-const SAVED_FRESH_MS = 60 * 60_000
-// ITS 도 끊겼으면 하루 안의 목록이라도 준다. 만료된 영상은 화면에서 그 카메라만 빠진다
+// 하루 안의 목록이면 ITS 를 기다리지 않고 바로 준다 (ITS 가 두 시간 넘게 끊긴 적이 있다. 새 목록은 pg_cron 이 받는다)
 const SAVED_MAX_MS = 24 * 60 * 60_000
 
 interface Item {
@@ -87,13 +88,34 @@ async function savedAge(): Promise<number | null> {
   return isFinite(at) ? Date.now() - at : null
 }
 
-/** 저장된 목록에서 상자 안 카메라. 목록이 없거나 너무 오래됐으면 null */
-async function fromSaved(b: Box, maxMs: number): Promise<Item[] | null> {
+function boxAround(lat: number, lon: number, r: number): Box {
+  const dLat = r / 111
+  const dLon = r / (111 * Math.cos((lat * Math.PI) / 180))
+  return { minX: lon - dLon, maxX: lon + dLon, minY: lat - dLat, maxY: lat + dLat }
+}
+
+/** 가까운 순 카메라. r km 안만 남긴다 (상자 모서리는 r 보다 멀어, 남기면 더 가까운 카메라를 놓친 채 답한다) */
+const nearest = (items: Item[], lat: number, lon: number, r: number) =>
+  items
+    .map((c) => ({ name: c.name, km: Math.round(km({ lat, lon }, c) * 10) / 10, url: c.url }))
+    .filter((c) => c.km <= r)
+    .sort((a, b) => a.km - b.km)
+    .slice(0, MAX_CAMERAS)
+
+/** 저장된 목록에서 가까운 카메라. 목록이 없거나 너무 오래됐으면 null */
+async function fromSaved(lat: number, lon: number) {
   try {
     const age = await savedAge()
-    if (age === null || age > maxMs) return null
-    const res = await db(`weather_cctv?select=name,lat,lon,url&lat=gte.${b.minY}&lat=lte.${b.maxY}&lon=gte.${b.minX}&lon=lte.${b.maxX}`)
-    return res.ok ? await res.json() : null
+    if (age === null || age > SAVED_MAX_MS) return null
+    let found: ReturnType<typeof nearest> = []
+    for (const r of STEPS_KM) {
+      const b = boxAround(lat, lon, r)
+      const res = await db(`weather_cctv?select=name,lat,lon,url&lat=gte.${b.minY}&lat=lte.${b.maxY}&lon=gte.${b.minX}&lon=lte.${b.maxX}`)
+      if (!res.ok) return null
+      found = nearest(await res.json(), lat, lon, r)
+      if (found.length >= MAX_CAMERAS) break
+    }
+    return found
   } catch {
     return null
   }
@@ -133,15 +155,11 @@ Deno.serve(async (req: Request) => {
   if (!isFinite(lat) || !isFinite(lon) || lat < 32 || lat > 41 || lon < 123 || lon > 133) {
     return json({ error: 'bad coords' }, 400)
   }
-  const dLat = MAX_KM / 111
-  const dLon = MAX_KM / (111 * Math.cos((lat * Math.PI) / 180))
-  const box = { minX: lon - dLon, maxX: lon + dLon, minY: lat - dLat, maxY: lat + dLat }
-  const items = (await fromSaved(box, SAVED_FRESH_MS)) ?? (await fromIts(box, NEAR_TRY_MS)) ?? (await fromSaved(box, SAVED_MAX_MS))
-  if (!items) return json({ error: 'upstream' }, 502)
-  const cameras = items
-    .map((c) => ({ name: c.name, km: Math.round(km({ lat, lon }, c) * 10) / 10, url: c.url }))
-    .filter((c) => c.km <= MAX_KM)
-    .sort((a, b) => a.km - b.km)
-    .slice(0, 5)
+  let cameras = await fromSaved(lat, lon)
+  if (!cameras) {
+    const items = await fromIts(boxAround(lat, lon, MAX_KM), NEAR_TRY_MS)
+    if (!items) return json({ error: 'upstream' }, 502)
+    cameras = nearest(items, lat, lon, MAX_KM)
+  }
   return json({ cameras }, 200, 60)
 })
