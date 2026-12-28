@@ -14,7 +14,7 @@ import { APK_URL, showApkDownload } from './lib/nativeWidget'
 import type { Place } from './lib/places'
 import { loadOrder, saveOrder, type SectionKey } from './lib/sections'
 import { themeMetaColor } from './lib/themeColor'
-import { fetchTodayVisitors, trackEvent } from './lib/track'
+import { fetchVisitorCounts, trackEvent, type VisitorCounts } from './lib/track'
 import { fmtClock } from './lib/units'
 import { useNotifySetup } from './lib/useNotifySetup'
 import { usePlaceExtras, useRadarWarmup } from './lib/usePlaceExtras'
@@ -68,7 +68,7 @@ export default function App() {
   const { motionEnabled, reducedMotion, motionPaused, toggleMotion } = useWeatherMotion()
   const [showTop, setShowTop] = useShowTop()
   const [statsOpen, closeStats] = useStatsOpen()
-  const [visitors, setVisitors] = useState<number | null>(null)
+  const [visitors, setVisitors] = useState<VisitorCounts | null>(null)
   const [tipsOpen, setTipsOpen] = useState(true)
   const [sectionOrder, setSectionOrder] = useState<SectionKey[]>(loadOrder)
   /** 헤더의 지역 버튼을 누를 때마다 올려서 검색창을 연다 */
@@ -84,7 +84,7 @@ export default function App() {
   }, status === 'loading' || statsOpen || sheet !== null)
 
   useEffect(() => {
-    fetchTodayVisitors().then(setVisitors)
+    fetchVisitorCounts().then(setVisitors)
   }, [])
 
   /** 도시 페이지(/c/busan/)·공유 링크(?lat=...)로 들어온 뒤 다른 지역으로 바꾸면 주소창을 루트로 정리한다 */

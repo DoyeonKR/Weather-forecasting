@@ -25,7 +25,7 @@ import { PERSONAS, say, type Persona } from '../../supabase/functions/_shared/pe
 import { DETAIL_KEYS, moveDetailSection } from '../lib/journal'
 import type { CommutePrefs } from '../lib/commute'
 import { feelLabel } from '../lib/feel'
-import { trackEvent } from '../lib/track'
+import { trackEvent, type VisitorCounts } from '../lib/track'
 import { useBackClose } from '../lib/useBackClose'
 
 const AM_HOURS = [6, 7, 8, 9, 10]
@@ -60,8 +60,8 @@ interface Props {
   /** 내 체감 보정값(°C) */
   feelOffset: number
   onResetFeel: () => void
-  /** 오늘 방문자 수 (설정 맨 아래에도 표시) */
-  visitors: number | null
+  /** 오늘·누적 방문자 수 (설정 맨 아래에도 표시) */
+  visitors: VisitorCounts | null
   /** 날씨 배경 효과 설정 */
   motionEnabled: boolean
   reducedMotion: boolean
@@ -773,7 +773,7 @@ export default function Settings({
               </button>
             </details>
             <p className="muted small settings-foot">
-              오늘 방문 {visitors ?? '–'}명
+              방문자 Today {visitors?.today.toLocaleString('ko-KR') ?? '–'} · Total {visitors?.total.toLocaleString('ko-KR') ?? '–'}
             </p>
           </div>
         </div>,

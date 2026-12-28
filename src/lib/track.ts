@@ -87,10 +87,17 @@ export function trackVisit(): void {
   }
 }
 
-/** 오늘(KST) 순 방문자 수. 실패 시 null */
-export async function fetchTodayVisitors(): Promise<number | null> {
+export interface VisitorCounts {
+  /** 오늘(KST) 순 방문자 수 */
+  today: number
+  /** 집계를 시작한 2026-08-17 부터 매일의 today 를 모두 더한 값 */
+  total: number
+}
+
+/** 오늘·누적 방문자 수. 실패 시 null (supabase/sql/weather_visits.sql) */
+export async function fetchVisitorCounts(): Promise<VisitorCounts | null> {
   try {
-    const res = await fetch(`${SB_URL}/rest/v1/rpc/weather_today_visitors`, {
+    const res = await fetch(`${SB_URL}/rest/v1/rpc/weather_visitor_counts`, {
       method: 'POST',
       headers: {
         apikey: SB_ANON,
@@ -100,8 +107,8 @@ export async function fetchTodayVisitors(): Promise<number | null> {
       body: '{}',
     })
     if (!res.ok) return null
-    const n = await res.json()
-    return typeof n === 'number' ? n : null
+    const n = (await res.json()) as Partial<VisitorCounts> | null
+    return typeof n?.today === 'number' && typeof n.total === 'number' ? { today: n.today, total: n.total } : null
   } catch {
     return null
   }

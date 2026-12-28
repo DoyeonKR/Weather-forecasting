@@ -1,10 +1,11 @@
-// 맨 위 줄 — 앱 이름, 오늘 방문 수·갱신 상태, 지역 바꾸기 버튼, 설정(children)
+// 맨 위 줄 — 앱 이름, 방문자 수(Today·Total)·갱신 상태, 지역 바꾸기 버튼, 설정(children)
 import type { ReactNode } from 'react'
 import { CaretDown, Eye, MapPin } from '../icons'
+import type { VisitorCounts } from '../lib/track'
 import type { LoadStatus } from '../lib/useWeatherLoad'
 
 interface Props {
-  visitors: number | null
+  visitors: VisitorCounts | null
   status: LoadStatus
   onRetry: () => void
   placeLabel: string
@@ -21,7 +22,9 @@ export default function TopBar({ visitors, status, onRetry, placeLabel, onOpenSe
         <span className="top-meta">
           {visitors !== null && (
             <span className="visitors">
-              <Eye size={13} aria-hidden /> 오늘 {visitors}명 방문
+              <Eye size={13} aria-hidden />
+              <span>Today <b>{visitors.today.toLocaleString('ko-KR')}</b></span>
+              <span>Total <b>{visitors.total.toLocaleString('ko-KR')}</b></span>
             </span>
           )}
           <span aria-live="polite">
