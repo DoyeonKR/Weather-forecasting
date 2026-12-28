@@ -24,6 +24,7 @@
 - **오늘의 실용 멘트**: 우산 챙기기, 옷차림, 자외선 지수(선크림) 등 상황별 조언 최대 3개
 - **비구름 레이더 (기상청 원본)**: 지도 위에 "곧 비가 올까?" 문장·색 범례·크게 보기를 얹고, OpenStreetMap 위에 기상청 레이더를 직접 오버레이.
   타임라인 슬라이더로 과거 2시간(실황)부터 미래 3시간(예측)까지 스크럽, 기본값은 현재
+- **동네 CCTV**: 보고 있는 동네 2km 안의 도로 영상을 날씨 카드 아래에서 자동 재생 (화면에 보일 때만, 30초씩, 소리 없음). 고속도로·국도는 국가교통정보센터, 파주 시내는 파주시 공개 주소. 가까운 카메라가 없으면 칸을 숨긴다
 - **기상청 전국 예측 애니메이션**: 기상레이더센터의 실황+예측 영상을 그대로 (10분마다 갱신)
 - **내일은 오늘보다**: 내일 기온·날씨를 오늘 기준 차이로 미리보기, 급변·비·눈은 주의 알림
 - **위치 즐겨찾기**: 동네 검색으로 등록하면 어디서든 그 지역 날씨·레이더 조회 (localStorage)
@@ -44,6 +45,7 @@
 | 레이더 예측 (한국) | 기상청 MAPLE 초단기 예측 GIF를 프레임 분해 후 재투영 |
 | 레이더 (해외) | [RainViewer](https://www.rainviewer.com/) 타일 + Open-Meteo 예보 격자 |
 | 날씨 데이터 | [Open-Meteo](https://open-meteo.com/) (`past_days=1`로 어제 실측 확보, 키 불필요) |
+| 도로 CCTV | 국가교통정보센터(ITS) 오픈데이터 + 파주시 공공데이터, 재생은 [hls.js](https://github.com/video-dev/hls.js) (사파리는 자체 재생) |
 | GIF 디코딩 | [gifuct-js](https://github.com/matt-way/gifuct-js) |
 | CORS 프록시 | Supabase Edge Function (`kma-proxy`, 비밀값 없음, 5분 캐시) |
 | 지오코딩 | Nominatim(장소 검색), BigDataCloud(역지오코딩) |
@@ -51,8 +53,8 @@
 | 안드로이드 앱 | Capacitor 8 껍데기 (배포된 사이트를 연다) + 네이티브 위젯 (RemoteViews, WorkManager) |
 | 앱 배포 | GitHub Releases 에 APK 직접 배포 (스토어 없음) |
 
-프론트엔드는 전부 무료·무인증 API로 완결되며, 서버 컴포넌트는 CORS 헤더를 붙여주는
-20줄짜리 프록시 함수 하나뿐입니다.
+모두 무료 API입니다. 인증키가 필요하거나 CORS 를 막아 둔 곳(기상청·에어코리아·국가교통정보센터)만
+Supabase Edge Function 이 대신 받아 오고, CCTV 영상은 기기가 영상 서버에서 직접 받습니다.
 
 ## 기상청 레이더를 지도에 얹은 방법
 
@@ -111,6 +113,8 @@ src/
 │   ├── weatherIcon.ts # 날씨 라벨 → 선형 아이콘·색 계열 (iconTone → artwork.css 의 .wic-*)
 │   ├── lastWeather.ts # 마지막 날씨 캐시 (재방문 시 바로 표시)
 │   ├── air.ts         # 미세먼지 등급·요약 (Open-Meteo 대기질)
+│   ├── cctv.ts        # 동네 근처 도로 CCTV 고르기 (2km 안, 가까운 순 5개) + 동 이름
+│   ├── pajuCctv.json  # 파주 시내 카메라 41곳 (공공데이터포털 15175754)
 │   ├── rainSoon.ts    # "내 위치는 곧 비가 올까?" 문장 (15분 강수 예보 + 기상청 실황)
 │   ├── rainLane.ts    # 시간대별 카드 "비" 줄 — 칸별 3시간 강수량 합, 강수 안내(지금 비·비 올 수 있어요·다음 비)
 │   ├── backoff.ts     # 승인 전인 선택 기능의 실패를 15분 쉬었다 재시도
@@ -149,6 +153,7 @@ src/
 ├── components/
 │   ├── HeroCard.tsx      # 첫 카드: 지금 기온·한 줄 결론·요약 8칸
 │   ├── PrepCard.tsx      # 오늘(밤엔 내일)의 준비
+│   ├── RoadCctv.tsx      # 동네 CCTV: 보일 때만 30초 자동 재생, 옆으로 밀어 다음 카메라
 │   ├── DetailList.tsx    # 「날씨의 디테일」 접힌 줄들
 │   ├── TopBar.tsx · AppFooter.tsx · BootScreens.tsx · Toast.tsx # 맨 위 줄·바닥글·첫 로딩/실패 화면·알림 한 줄
 │   ├── RadarMap.tsx      # Leaflet 지도 + 실황/예측 타임라인 (지연 로드)
@@ -175,11 +180,13 @@ supabase/
 ├── sql/
 │   ├── weather_visits.sql     # 방문자 수 Today·Total 함수
 │   ├── weather_push_subs.sql  # 구독 테이블 스키마와 접근 함수 (+ 비 알림)
+│   ├── weather_cctv.sql       # 전국 도로 CCTV 목록 표 + 자동 갱신 작업 (맨 위에 원복 순서)
 │   └── weather_events.sql     # 기능 사용 집계 테이블 + #stats 요약 함수 (v1.0.120: 날씨 받기 실패와 우회 성공을 나눠 센다, v1.0.121: 검색 결과 고름·서울 기본 위치 이벤트 추가 — 맨 아래부터 SQL 편집기에서 실행)
 ├── functions/
 │   ├── kma-ncst/      # 기상청 초단기실황 프록시
 │   ├── kma-warn/      # 기상청 특보 발효 현황 프록시 (특보 서비스 사용 승인 필요)
 │   ├── air-korea/     # 에어코리아 가까운 측정소 실측 (측정소정보·대기오염정보 사용 승인 필요)
+│   ├── road-cctv/     # 동네 근처 고속도로·국도 CCTV 주소 (비밀값 ITS_API_KEY = its.go.kr 인증키). 전국 목록을 10분 안팎마다 weather_cctv 표에 저장
 │   ├── weather-push/  # 아침·밤·비 시작 알림 발송 (pg_cron)
 │   └── weather-push-test/  # 설정의 "테스트 알림 보내기" (구독 1건에 1분 1회)
 └── (별도 배포) kma-proxy  # Edge Function

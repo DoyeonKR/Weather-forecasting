@@ -39,6 +39,7 @@ import HeroCard from './components/HeroCard'
 import HourlyCard from './components/HourlyCard'
 import PlaceBar from './components/PlaceBar'
 import PrepCard from './components/PrepCard'
+import RoadCctv from './components/RoadCctv'
 import Settings from './components/Settings'
 import SettingsNudge from './components/SettingsNudge'
 import Toast from './components/Toast'
@@ -329,6 +330,9 @@ export default function App() {
                   jumpTo(target, () => setShowTop(true))
                 }}
               />
+            </SectionBoundary>
+            <SectionBoundary name="cctv">
+              <RoadCctv lat={loc.lat} lon={loc.lon} label={loc.label} />
             </SectionBoundary>
             <section className="journal-flow card" data-jump="hourly" aria-labelledby="flow-title">
               <header className="journal-heading">
