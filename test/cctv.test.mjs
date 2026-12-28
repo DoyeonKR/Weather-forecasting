@@ -17,7 +17,7 @@ const built = esbuild.buildSync({
 })
 const mod = { exports: {} }
 new Function('module', 'exports', 'require', built.outputFiles[0].text)(mod, mod.exports, require)
-const { pajuNear, mergeCameras, cleanCameraName, loadCameras, fetchDong, isDownSign, chooseCameras, findLiveCameras } = mod.exports
+const { pajuNear, mergeCameras, cleanCameraName, loadCameras, fetchDong, isDownSign, chooseCameras, findLiveCameras, cityNear } = mod.exports
 
 const signal = new AbortController().signal
 const cam = (name, km, url = `https://v/${name}`) => ({ name, km, url })
@@ -34,9 +34,9 @@ async function withFetch(fn, run) {
 test('파주 카메라: 금촌동은 바로 옆, 상암동은 30km 안이라 후보, 부산은 없음', () => {
   const near = pajuNear(37.76, 126.775)
   assert.ok(near.some((c) => c.name === '금촌로타리' && c.km <= 0.5))
-  assert.ok(near.length === 5 && near.every((c) => c.km <= 2 && c.url.startsWith('https://')))
+  assert.ok(near.length === 10 && near[4].km <= 2 && near.every((c) => c.url.startsWith('https://')))
   const far = pajuNear(37.578, 126.892)
-  assert.ok(far.length === 5 && far[0].km > 2 && far[0].km <= far[4].km)
+  assert.ok(far.length === 10 && far[0].km > 2 && far[0].km <= far[9].km)
   assert.deepEqual(pajuNear(35.163, 129.163), [])
 })
 
@@ -65,8 +65,8 @@ test('해외는 부르지 않고, 좌표는 100m 정밀도로 줄여 보낸다',
   const spy = async (u) => (urls.push(String(u)), new Response('{"cameras":[]}'))
   await withFetch(spy, () => loadCameras(35.68, 139.76, signal))
   assert.equal(urls.length, 0)
-  await withFetch(spy, () => loadCameras(37.4701234, 127.0391234, signal))
-  assert.match(urls[0], /lat=37\.470&lon=127\.039$/)
+  await withFetch(spy, () => loadCameras(36.3511234, 127.3851234, signal))
+  assert.match(urls[0], /lat=36\.351&lon=127\.385$/)
 })
 
 test('동 이름만 쓴다 — 동네 이름이 아니면 null', async () => {
@@ -122,4 +122,55 @@ test('2km 안에 있으면 그것만 5개까지, 없으면 가장 가까운 3개
   assert.deepEqual(chooseCameras(at(0.5, 1.9, 2.1, 8)).map((c) => c.km), [0.5, 1.9])
   assert.equal(chooseCameras(at(0.1, 0.2, 0.3, 0.4, 0.5, 0.6)).length, 5)
   assert.deepEqual(chooseCameras(at(3.5, 4, 9, 12)).map((c) => c.km), [3.5, 4, 9])
+})
+
+test('서울 응봉동은 바로 옆 응봉고개부터, 서버를 기다리지 않고 보여준다', async () => {
+  const near = await cityNear(37.5535, 127.0335)
+  assert.equal(near[0].name, '응봉고개')
+  assert.ok(near[0].km <= 0.3 && /^https:\/\/topiscctv1\.eseoul\.go\.kr\/\w+\/ch\d+\.stream\/playlist\.m3u8$/.test(near[0].url))
+  assert.deepEqual(await cityNear(35.1796, 129.0756), [])
+  const urls = []
+  const live = async (u) => (urls.push(String(u)), new Response('#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1016195\na.m3u8'))
+  const r = await withFetch(live, () => loadCameras(37.5535, 127.0335, signal))
+  assert.deepEqual([r.failed, r.cameras.length, r.cameras[0].name], [false, 5, '응봉고개'])
+  assert.ok(!urls.some((u) => u.includes('road-cctv')))
+})
+
+test('서울 카메라가 모두 안 나오면 서버 목록에서 찾는다', async () => {
+  const reply = async (u) =>
+    String(u).includes('road-cctv')
+      ? new Response(JSON.stringify({ cameras: [cam('[경부선] 서초', 7.9)] }))
+      : new Response(`#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=${/eseoul|paju/.test(u) ? 18768 : 1016195}\na.m3u8`)
+  const r = await withFetch(reply, () => loadCameras(37.5535, 127.0335, signal))
+  assert.deepEqual(r.cameras.map((c) => c.name), ['경부선 서초'])
+})
+
+test('시내 카메라가 있는 도시는 2km 안에서 그 도시 주소로 나온다', async () => {
+  const cities = [
+    ['인천 구월동', 37.4497, 126.7016, /^https:\/\/cctv\.fitic\.go\.kr\/cctv\/\w+\.stream\/playlist\.m3u8$/],
+    ['대구 동성로', 35.8693, 128.5943, /^https:\/\/carcctv\.daegu\.go\.kr\/live\d\/_definst_\/ch\d+\.stream\/playlist\.m3u8$/],
+    ['광주 상무지구', 35.1526, 126.8514, /^https:\/\/gjtic\.go\.kr\/cctv\d+\/livehttp\/\w+\/chunklist\.m3u8$/],
+    ['천안 두정동', 36.8335, 127.1365, /^https:\/\/wowza\.cheonan\.go\.kr\/live\/\w+\.stream\/playlist\.m3u8$/],
+    ['안산 고잔동', 37.3219, 126.8309, /^https:\/\/its\.ansan\.go\.kr:\d+\/live\/\w+\.stream\/playlist\.m3u8$/],
+    ['아산 온천동', 36.7898, 127.0018, /^https:\/\/strm\dits\.asan\.go\.kr\/live\/\w+\.stream\/playlist\.m3u8$/],
+    ['당진 읍내동', 36.8937, 126.6283, /^https:\/\/its\.dangjin\.go\.kr:4443\/live\/\w+\.stream\/playlist\.m3u8$/],
+    ['충주 연수동', 36.991, 127.926, /^https:\/\/its\.chungju\.go\.kr:4443\/live\/\w+\.stream\/playlist\.m3u8$/],
+    ['제천 명동', 37.1363, 128.2097, /^https:\/\/its\.jecheon\.go\.kr:8080\/live\/\w+\.stream\/playlist\.m3u8$/],
+    ['구미 송정동', 36.1195, 128.3446, /^https:\/\/its\.gumi\.go\.kr:9443\/live\/\w+\.stream\/playlist\.m3u8$/],
+    ['포항 대잠동', 36.019, 129.3435, /^https:\/\/wowza2?\.pohang\.go\.kr\/live\/\w+\.stream\/playlist\.m3u8$/],
+    ['경주 성동동', 35.8437, 129.2166, /^https:\/\/streamits\.gyeongju\.go\.kr:1935\/live\/\w+\.stream\/playlist\.m3u8$/],
+    ['여수 학동', 34.7604, 127.6622, /^https:\/\/its(?:stream)?\.yeosu\.go\.kr\/(?:live|stream)\/\w+\.stream\/playlist\.m3u8$/],
+    ['광양 중동', 34.9405, 127.6959, /^https:\/\/its\.gwangyang\.go\.kr\/gy_wowza\/\w+\.stream\/playlist\.m3u8$/],
+  ]
+  for (const [place, lat, lon, shape] of cities) {
+    const [first] = await cityNear(lat, lon)
+    assert.ok(first && first.km <= 2, `${place}: ${first?.name} ${first?.km}`)
+    assert.match(first.url, shape, place)
+  }
+})
+
+test('영상 주소가 없어진 카메라(404)는 건너뛰고, 확인만 못 한 카메라(503)는 남긴다', async () => {
+  const reply = async (u) => new Response('', { status: String(u).endsWith('gone') ? 404 : 503 })
+  const r = await withFetch(reply, () => findLiveCameras([cam('gone', 0.3), cam('busy', 0.6)], signal))
+  assert.deepEqual(r.map((c) => c.name), ['busy'])
 })

@@ -309,6 +309,9 @@ export default function App() {
 
         <main className="app-main">
           <div id="weather-main" tabIndex={-1} key={selectedId} className="switch-enter">
+            <SectionBoundary name="cctv">
+              <RoadCctv lat={loc.lat} lon={loc.lon} label={loc.label} />
+            </SectionBoundary>
             <SectionBoundary name="hero">
               <HeroCard
                 view={view}
@@ -330,9 +333,6 @@ export default function App() {
                   jumpTo(target, () => setShowTop(true))
                 }}
               />
-            </SectionBoundary>
-            <SectionBoundary name="cctv">
-              <RoadCctv lat={loc.lat} lon={loc.lon} label={loc.label} />
             </SectionBoundary>
             <section className="journal-flow card" data-jump="hourly" aria-labelledby="flow-title">
               <header className="journal-heading">

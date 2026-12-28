@@ -24,7 +24,7 @@
 - **오늘의 실용 멘트**: 우산 챙기기, 옷차림, 자외선 지수(선크림) 등 상황별 조언 최대 3개
 - **비구름 레이더 (기상청 원본)**: 지도 위에 "곧 비가 올까?" 문장·색 범례·크게 보기를 얹고, OpenStreetMap 위에 기상청 레이더를 직접 오버레이.
   타임라인 슬라이더로 과거 2시간(실황)부터 미래 3시간(예측)까지 스크럽, 기본값은 현재
-- **동네 CCTV**: 보고 있는 동네에서 가장 가까운 도로 영상을 (2km 안에 없으면 30km 안에서) 날씨 카드 아래에서 자동 재생 (화면에 보일 때만, 30초씩, 소리 없음). 고속도로·국도는 국가교통정보센터, 파주 시내는 파주시 공개 주소. 30km 안에 카메라가 없거나 모두 점검 중이면 칸을 숨긴다
+- **동네 CCTV**: 보고 있는 동네에서 가장 가까운 도로 영상을 (2km 안에 없으면 30km 안에서) 날씨 카드 위에서 자동 재생 (화면에 보일 때만, 30초씩, 소리 없음). 고속도로·국도는 국가교통정보센터, 시내 도로는 서울·인천·대구·광주·천안·안산·아산·당진·충주·제천·구미·포항·경주·여수·광양·파주의 교통정보 사이트. 30km 안에 카메라가 없거나 모두 점검 중이면 칸을 숨긴다
 - **기상청 전국 예측 애니메이션**: 기상레이더센터의 실황+예측 영상을 그대로 (10분마다 갱신)
 - **내일은 오늘보다**: 내일 기온·날씨를 오늘 기준 차이로 미리보기, 급변·비·눈은 주의 알림
 - **위치 즐겨찾기**: 동네 검색으로 등록하면 어디서든 그 지역 날씨·레이더 조회 (localStorage)
@@ -45,7 +45,7 @@
 | 레이더 예측 (한국) | 기상청 MAPLE 초단기 예측 GIF를 프레임 분해 후 재투영 |
 | 레이더 (해외) | [RainViewer](https://www.rainviewer.com/) 타일 + Open-Meteo 예보 격자 |
 | 날씨 데이터 | [Open-Meteo](https://open-meteo.com/) (`past_days=1`로 어제 실측 확보, 키 불필요) |
-| 도로 CCTV | 국가교통정보센터(ITS) 오픈데이터 + 파주시 공공데이터, 재생은 [hls.js](https://github.com/video-dev/hls.js) (사파리는 자체 재생) |
+| 도로 CCTV | 국가교통정보센터(ITS) 오픈데이터 + 서울(TOPIS)·인천·대구 등 15개 시 교통정보 사이트 + 파주시 공공데이터, 재생은 [hls.js](https://github.com/video-dev/hls.js) (못 쓰는 기기는 브라우저 자체 재생) |
 | GIF 디코딩 | [gifuct-js](https://github.com/matt-way/gifuct-js) |
 | CORS 프록시 | Supabase Edge Function (`kma-proxy`, 비밀값 없음, 5분 캐시) |
 | 지오코딩 | Nominatim(장소 검색), BigDataCloud(역지오코딩) |
@@ -114,6 +114,7 @@ src/
 │   ├── lastWeather.ts # 마지막 날씨 캐시 (재방문 시 바로 표시)
 │   ├── air.ts         # 미세먼지 등급·요약 (Open-Meteo 대기질)
 │   ├── cctv.ts        # 동네 근처 도로 CCTV 고르기 (2km 안 5개, 없으면 30km 안에서 가장 가까운 3개, 점검 중인 카메라 제외) + 동 이름
+│   ├── cityCctv/      # 시내 카메라 목록 (15개 시). 도시별로 끄기: cctv.ts 의 CITIES 에서 on: false
 │   ├── pajuCctv.json  # 파주 시내 카메라 41곳 (공공데이터포털 15175754)
 │   ├── rainSoon.ts    # "내 위치는 곧 비가 올까?" 문장 (15분 강수 예보 + 기상청 실황)
 │   ├── rainLane.ts    # 시간대별 카드 "비" 줄 — 칸별 3시간 강수량 합, 강수 안내(지금 비·비 올 수 있어요·다음 비)
@@ -231,6 +232,7 @@ scripts/
 ├── build-icons.mjs            # src/icons.ts 만들기 — 새 아이콘을 쓰면 한 번 돌린다 (test/icons.test.mjs 가 어긋남을 잡는다)
 ├── android-release-notes.sh   # CHANGELOG → 릴리스 노트 (자동·손 릴리스 공통)
 ├── setup-release-secrets.sh   # 서명 키를 저장소 비밀값으로 한 번 등록 (키 있는 PC 에서)
+├── update-city-cctv.mjs       # 시내 카메라 목록 다시 받기 (도시 이름을 붙여 실행) — 그 도시 영상 주소가 바뀌었을 때만
 ├── release-android.sh         # 손 릴리스 (Actions 를 못 쓸 때)
 ├── city-pages.mjs             # 지역별 페이지 HTML·미리보기 그림(SVG)·사이트맵 만드는 순수 함수 (test/city-pages.test.mjs)
 └── build-city-pages.mjs       # npm run build 끝에 돈다 — 날씨 받아 dist/c/<도시>/, dist/og/<도시>.png, dist/sitemap.xml
@@ -248,6 +250,7 @@ npm run build    # 프로덕션 빌드 (dist/)
 npm run typecheck # 타입 체크 (tsc -b, 루트 tsconfig 는 files:[] 라 --noEmit 만으로는 0개를 본다)
 npm test         # 판단 로직 테스트 (scripts/test.mjs)
 node scripts/build-icons.mjs # 아이콘을 새로 쓰거나 굵기를 바꿨을 때 src/icons.ts 다시 만들기
+node scripts/update-city-cctv.mjs seoul # 한 도시의 CCTV 가 한꺼번에 안 나올 때 카메라 목록 다시 받기 (도시 이름은 스크립트의 CITIES. 구미·포항은 손으로 받는다)
 ```
 
 아이콘은 `'@phosphor-icons/react'` 가 아니라 `src/icons.ts`(`./icons`, `../icons`)에서 가져온다.
