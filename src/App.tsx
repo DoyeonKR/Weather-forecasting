@@ -1,8 +1,9 @@
 // 메인 화면 — 상태는 lib/use*.ts 훅, 화면 값 계산은 lib/appView.ts, 큰 덩어리는 components/ 에 있다.
 // 여기서는 그것들을 이어 붙이고 화면 순서만 정한다.
-import { Suspense, lazy, useEffect, useState } from 'react'
-import { ArrowUp, Drop, DownloadSimple, ShareNetwork, Star, WifiSlash } from './icons'
+import { Fragment, Suspense, lazy, useEffect, useState } from 'react'
+import { ArrowUp, ArrowsDownUp, Drop, DownloadSimple, ShareNetwork, Star, WifiSlash } from './icons'
 import { buildAppView } from './lib/appView'
+import { loadBlocks, saveBlocks, type BlockKey } from './lib/blocks'
 import { GRADE_LABEL } from './lib/air'
 import { themeClass } from './lib/compare'
 import { loadCommute, saveCommute, type CommutePrefs } from './lib/commute'
@@ -72,9 +73,11 @@ export default function App() {
   const [visitors, setVisitors] = useState<VisitorCounts | null>(null)
   const [tipsOpen, setTipsOpen] = useState(true)
   const [sectionOrder, setSectionOrder] = useState<SectionKey[]>(loadOrder)
+  const [blockOrder, setBlockOrder] = useState<BlockKey[]>(loadBlocks)
   /** 헤더의 지역 버튼을 누를 때마다 올려서 검색창을 연다 */
   const [searchSignal, setSearchSignal] = useState(0)
   const [settingsSignal, setSettingsSignal] = useState(0)
+  const [orderSignal, setOrderSignal] = useState(0)
   const [feel, setFeel] = useState(loadFeel)
   const [commute, setCommute] = useState<CommutePrefs>(loadCommute)
   /** 기기 공유 창을 못 쓸 때 띄우는 시트 */
@@ -125,6 +128,11 @@ export default function App() {
   function applyOrder(next: SectionKey[]) {
     setSectionOrder(next)
     saveOrder(next)
+  }
+
+  function applyBlocks(next: BlockKey[]) {
+    setBlockOrder(next)
+    saveBlocks(next)
   }
 
   // 배경 테마: 기상청 관측(PTY)이 강수를 잡으면 관측 기준으로
@@ -226,6 +234,90 @@ export default function App() {
     }
   }
 
+  /** 메인 화면 큰 블록 하나. 순서는 설정 > 화면 순서에서 바꾼다 (lib/blocks) */
+  const renderBlock = (key: BlockKey) => {
+    switch (key) {
+      case 'cctv':
+        return (
+          <SectionBoundary name="cctv">
+            <RoadCctv lat={loc.lat} lon={loc.lon} label={loc.label} />
+          </SectionBoundary>
+        )
+      case 'hero':
+        return (
+          <SectionBoundary name="hero">
+            <HeroCard
+              view={view}
+              wx={wx}
+              kmaNow={kmaNow}
+              hasAir={!!air}
+              loading={status === 'loading'}
+              motionEnabled={motionEnabled}
+              reducedMotion={reducedMotion}
+              motionPaused={motionPaused}
+              onToggleMotion={toggleMotion}
+              onShare={() => onShare('hero')}
+              onRefresh={() => {
+                trackEvent('refresh')
+                selectPlace(selectedId)
+              }}
+              onJump={(target) => {
+                trackEvent('summary_tap', { target })
+                jumpTo(target, () => setShowTop(true))
+              }}
+            />
+          </SectionBoundary>
+        )
+      case 'flow':
+        return (
+          <section className="journal-flow card" data-jump="hourly" aria-labelledby="flow-title">
+            <header className="journal-heading">
+              <h2 id="flow-title">오늘의 흐름</h2>
+            </header>
+            <SectionBoundary name="hourly">
+              <HourlyCard wx={wx} embedded observed={view.observedRain} />
+            </SectionBoundary>
+            <CommuteCompare wx={wx} prefs={commute} />
+          </section>
+        )
+      case 'outlook':
+        return (
+          <section className="journal-outlook card" aria-labelledby="outlook-title">
+            <header className="journal-heading">
+              <h2 id="outlook-title">내일과 이번 주</h2>
+            </header>
+            <div className="journal-outlook-grid">
+              <SectionBoundary name="tomorrow">{renderSection('tomorrow')}</SectionBoundary>
+              <SectionBoundary name="week">{renderSection('week')}</SectionBoundary>
+            </div>
+          </section>
+        )
+      case 'details':
+        return <DetailList order={sectionOrder} lines={view.details} airGrade={air?.grade} trend={view.trend} render={renderSection} />
+      case 'radar':
+        return (
+          <SectionBoundary name="radar">
+            <section className="card radar-card" data-jump="radar">
+              <h2 className="section-title radar-title">
+                <Drop size={18} weight="duotone" className="rain-icon" aria-hidden /> 비구름 레이더
+              </h2>
+              <WhenVisible minHeight={320} margin={900}>
+                <Suspense
+                  fallback={
+                    <div className="radar-map radar-loading" role="status">
+                      지도 불러오는 중…
+                    </div>
+                  }
+                >
+                  <RadarMap lat={loc.lat} lon={loc.lon} tempC={wx.nowTemp} observedRaining={view.raining} />
+                </Suspense>
+              </WhenVisible>
+            </section>
+          </SectionBoundary>
+        )
+    }
+  }
+
   return (
     <>
       {/* 상단 브리핑 띠: .shell(overflow: hidden) 바깥에 고정. 지역·날씨가 바뀌면 같이 바뀐다 */}
@@ -257,6 +349,9 @@ export default function App() {
             onSetHome={places.setHome}
             sectionOrder={sectionOrder}
             onSetOrder={applyOrder}
+            blockOrder={blockOrder}
+            onSetBlocks={applyBlocks}
+            orderSignal={orderSignal}
             persona={persona}
             onSetPersona={setPersona}
             openSignal={settingsSignal}
@@ -309,71 +404,15 @@ export default function App() {
 
         <main className="app-main">
           <div id="weather-main" tabIndex={-1} key={selectedId} className="switch-enter">
-            <SectionBoundary name="cctv">
-              <RoadCctv lat={loc.lat} lon={loc.lon} label={loc.label} />
-            </SectionBoundary>
-            <SectionBoundary name="hero">
-              <HeroCard
-                view={view}
-                wx={wx}
-                kmaNow={kmaNow}
-                hasAir={!!air}
-                loading={status === 'loading'}
-                motionEnabled={motionEnabled}
-                reducedMotion={reducedMotion}
-                motionPaused={motionPaused}
-                onToggleMotion={toggleMotion}
-                onShare={() => onShare('hero')}
-                onRefresh={() => {
-                  trackEvent('refresh')
-                  selectPlace(selectedId)
-                }}
-                onJump={(target) => {
-                  trackEvent('summary_tap', { target })
-                  jumpTo(target, () => setShowTop(true))
-                }}
-              />
-            </SectionBoundary>
-            <section className="journal-flow card" data-jump="hourly" aria-labelledby="flow-title">
-              <header className="journal-heading">
-                <h2 id="flow-title">오늘의 흐름</h2>
-              </header>
-              <SectionBoundary name="hourly">
-                <HourlyCard wx={wx} embedded observed={view.observedRain} />
-              </SectionBoundary>
-              <CommuteCompare wx={wx} prefs={commute} />
-            </section>
-            <section className="journal-outlook card" aria-labelledby="outlook-title">
-              <header className="journal-heading">
-                <h2 id="outlook-title">내일과 이번 주</h2>
-              </header>
-              <div className="journal-outlook-grid">
-                <SectionBoundary name="tomorrow">{renderSection('tomorrow')}</SectionBoundary>
-                <SectionBoundary name="week">{renderSection('week')}</SectionBoundary>
-              </div>
-            </section>
-            <DetailList order={sectionOrder} lines={view.details} airGrade={air?.grade} trend={view.trend} render={renderSection} />
-            <SectionBoundary name="radar">
-              <section className="card radar-card" data-jump="radar">
-                <h2 className="section-title radar-title">
-                  <Drop size={18} weight="duotone" className="rain-icon" aria-hidden /> 비구름 레이더
-                </h2>
-                <WhenVisible minHeight={320} margin={900}>
-                  <Suspense
-                    fallback={
-                      <div className="radar-map radar-loading" role="status">
-                        지도 불러오는 중…
-                      </div>
-                    }
-                  >
-                    <RadarMap lat={loc.lat} lon={loc.lon} tempC={wx.nowTemp} observedRaining={view.raining} />
-                  </Suspense>
-                </WhenVisible>
-              </section>
-            </SectionBoundary>
+            {blockOrder.map((key) => (
+              <Fragment key={key}>{renderBlock(key)}</Fragment>
+            ))}
             {/* 공유는 첫 화면 구석의 작은 버튼만 있어서 거의 쓰이지 않았다 — 다 보고 난 자리에 한 번 더 */}
             <button type="button" className="share-bottom" onClick={() => onShare('bottom')}>
               <ShareNetwork size={18} weight="bold" aria-hidden /> 친구에게 오늘 날씨 보내기
+            </button>
+            <button type="button" className="share-bottom" onClick={() => setOrderSignal((n) => n + 1)}>
+              <ArrowsDownUp size={18} weight="bold" aria-hidden /> 화면 순서 바꾸기
             </button>
             {/* 안드로이드 폰 웹에서만: 홈 화면 위젯이 되는 앱(APK) 받기 */}
             {showApkDownload() && (

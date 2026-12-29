@@ -7,8 +7,9 @@ export function jumpTo(target: SummaryTarget, onArrive: () => void): void {
   if (!el) return
   if (el instanceof HTMLDetailsElement) el.open = true
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  // 내려가면 브리핑 띠가 낮아진다(44px). 그 바로 아래에 멈추도록 직접 계산한다
-  const barTop = document.querySelector('.brief')?.getBoundingClientRect().top ?? 0
+  // 내려가면 브리핑 띠가 낮아진다(44px). 그 바로 아래에 멈추도록 직접 계산한다.
+  // 띠는 내려 읽는 동안 위로 숨었다가 올라갈 때 다시 나온다 → 지금 보이는 위치가 아니라 제자리(offsetTop)로 잰다
+  const barTop = document.querySelector<HTMLElement>('.brief')?.offsetTop ?? 0
   window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - (barTop + 44 + 12), behavior: reduced ? 'auto' : 'smooth' })
   el.tabIndex = -1
   el.focus({ preventScroll: true })

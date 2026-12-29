@@ -1,7 +1,7 @@
-// 설정 패널 — 알림·지역·상세 순서·모노크롬 화면 안내
+// 설정 패널 — 알림·지역·화면 순서·모노크롬 화면 안내
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowDown, ArrowUp, Bell, ChatCircleText, Clock, DeviceMobile, GearSix, House, Leaf, MapPin, Moon, Palette, PuzzlePiece, ShareFat, Star, Sun, ThermometerHot, TShirt, Umbrella, X } from '../icons'
+import { Bell, ChatCircleText, Clock, DeviceMobile, GearSix, House, Leaf, MapPin, Moon, Palette, PuzzlePiece, ShareFat, Star, Sun, ThermometerHot, TShirt, Umbrella, X } from '../icons'
 import { installHint, onInstallChange, promptInstall, type InstallHint } from '../lib/install'
 import { detectInApp, openInBrowser } from '../lib/inapp'
 import { APK_URL, isNativeApp, pinWidget, showApkDownload, widgetInfo } from '../lib/nativeWidget'
@@ -20,7 +20,9 @@ import {
 import type { Place } from '../lib/places'
 import { FALLBACK_NOTIFY_PLACE, notifyPlaceName, type NotifyPlace } from '../lib/notifyPlace'
 import AppNotifySection from './AppNotifySection'
-import { DEFAULT_ORDER, SECTION_LABEL, type SectionKey } from '../lib/sections'
+import OrderList from './OrderList'
+import { BLOCK_LABEL, DEFAULT_BLOCKS, type BlockKey } from '../lib/blocks'
+import { DEFAULT_ORDER, SECTION_LABEL, moveItem, type SectionKey } from '../lib/sections'
 import { PERSONAS, say, type Persona } from '../../supabase/functions/_shared/persona.ts'
 import { DETAIL_KEYS, moveDetailSection } from '../lib/journal'
 import type { CommutePrefs } from '../lib/commute'
@@ -55,6 +57,11 @@ interface Props {
   /** 설정 밖에서 알림 상태가 바뀌면 오른다 → 다시 읽는다 */
   notifySignal?: number
   onSetOrder: (next: SectionKey[]) => void
+  /** 메인 화면 큰 블록 순서 */
+  blockOrder: BlockKey[]
+  onSetBlocks: (next: BlockKey[]) => void
+  /** 값이 오를 때마다 「화면 순서」를 펼친 채로 설정을 연다 (메인 화면 아래 버튼) */
+  orderSignal: number
   commute: CommutePrefs
   onSetCommute: (next: CommutePrefs) => void
   /** 내 체감 보정값(°C) */
@@ -76,6 +83,9 @@ export default function Settings({
   notifyPlace,
   sectionOrder,
   onSetOrder,
+  blockOrder,
+  onSetBlocks,
+  orderSignal,
   persona,
   onSetPersona,
   openSignal = 0,
@@ -93,11 +103,14 @@ export default function Settings({
   useEffect(() => {
     if (openSignal > 0) setOpen(true)
   }, [openSignal])
-  // 핵심 흐름은 고정하고, 상세 정보 안에서만 사용자가 순서를 고른다.
+  const orderRef = useRef<HTMLDetailsElement>(null)
+  const [toOrder, setToOrder] = useState(false)
+  useEffect(() => {
+    if (orderSignal === 0) return
+    setOpen(true)
+    setToOrder(true)
+  }, [orderSignal])
   const cardOrder = sectionOrder.filter((k) => DETAIL_KEYS.includes(k))
-  const moveDetail = (from: number, to: number) => {
-    onSetOrder(moveDetailSection(sectionOrder, from, to))
-  }
   const [notify, setNotify] = useState<NotifyState | 'loading'>('loading')
   const [rain, setRain] = useState(false)
   const [alerts, setAlerts] = useState<Pick<PushAlerts, 'air' | 'temp'>>({ air: false, temp: false })
@@ -258,6 +271,16 @@ export default function Settings({
       opener?.focus()
     }
   }, [open])
+
+  // 메인 화면의 「화면 순서 바꾸기」로 열었으면 그 묶음을 펼쳐 바로 보이게 (위의 포커스 옮기기 다음에 돌아야 한다)
+  useEffect(() => {
+    const group = orderRef.current
+    if (!open || !toOrder || !group) return
+    setToOrder(false)
+    group.open = true
+    group.querySelector('summary')?.focus({ preventScroll: true })
+    group.scrollIntoView({ block: 'start' })
+  }, [open, toOrder])
 
   async function toggleNotify() {
     if (
@@ -730,23 +753,24 @@ export default function Settings({
               </div>
             </details>
 
-            <details className="settings-sec settings-group">
-              <summary className="settings-sec-title"><PuzzlePiece size={19} weight="duotone" aria-hidden /> 상세 정보 순서</summary>
+            <details className="settings-sec settings-group order-group" ref={orderRef}>
+              <summary className="settings-sec-title"><PuzzlePiece size={19} weight="duotone" aria-hidden /> 화면 순서</summary>
               <p className="muted small notify-desc">
-                ‘날씨의 디테일’ 안의 순서를 바꿔요. 지금 날씨·시간별 흐름·주간 예보·레이더는 제자리를 유지해요.
+                왼쪽 점을 잡고 끌거나 화살표를 누르면 메인 화면 순서가 바로 바뀌어요. 근처에 카메라가 없는 동네에서는 CCTV가 안 보여요.
               </p>
-              <ul className="order-list">
-                {cardOrder.map((k, i) => (
-                  <li key={k}>
-                    <span className="order-name">{SECTION_LABEL[k]}</span>
-                    <span className="order-btns">
-                      <button type="button" aria-label={`${SECTION_LABEL[k]} 위로`} disabled={i === 0} onClick={() => moveDetail(i, i - 1)}><ArrowUp size={16} aria-hidden /></button>
-                      <button type="button" aria-label={`${SECTION_LABEL[k]} 아래로`} disabled={i === cardOrder.length - 1} onClick={() => moveDetail(i, i + 1)}><ArrowDown size={16} aria-hidden /></button>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              <button type="button" className="order-reset" onClick={() => onSetOrder([...DEFAULT_ORDER])}>기본 순서로</button>
+              <OrderList items={blockOrder} labels={BLOCK_LABEL} onMove={(from, to) => onSetBlocks(moveItem(blockOrder, from, to))} />
+              <h3 className="settings-sub-title order-sub">‘날씨의 디테일’ 안의 순서</h3>
+              <OrderList items={cardOrder} labels={SECTION_LABEL} onMove={(from, to) => onSetOrder(moveDetailSection(sectionOrder, from, to))} />
+              <button
+                type="button"
+                className="order-reset"
+                onClick={() => {
+                  onSetBlocks([...DEFAULT_BLOCKS])
+                  onSetOrder([...DEFAULT_ORDER])
+                }}
+              >
+                모두 기본 순서로
+              </button>
             </details>
 
             <details className="settings-sec settings-group">

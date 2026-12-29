@@ -242,7 +242,7 @@ export function isDownSign(playlist: string): boolean {
   return rates.length > 0 && Math.max(...rates) < 100_000
 }
 
-/** 점검 중인 카메라를 보여주기 전에 뺀다. 확인을 못 한 카메라는 남긴다 (정말 안 나오면 재생할 때 빠진다) */
+/** 점검 중인 카메라를 보여주기 전에 뺀다. 확인을 못 한 카메라는 남긴다 (정말 안 나오면 눌렀을 때 안 나온다고 알린다) */
 async function dropDownCameras(list: RoadCamera[], signal: AbortSignal): Promise<RoadCamera[]> {
   const down = await Promise.all(
     list.map(async (c) => {
@@ -276,7 +276,7 @@ export async function findLiveCameras(sorted: RoadCamera[], signal: AbortSignal)
 }
 
 // 교통정보센터는 몇 초~몇 분씩 끊긴다. 마지막으로 받은 목록을 기억해 두고 그동안 쓴다.
-// 그사이 영상이 끊긴 카메라는 dropDownCameras 나 재생할 때 빠진다.
+// 그사이 영상이 끊긴 카메라는 dropDownCameras 에서 빠지거나 눌렀을 때 안 나온다고 알린다.
 const SAVED_KEY = 'eojeboda.cctv.v1'
 const SAVED_MS = 60 * 60 * 1000
 

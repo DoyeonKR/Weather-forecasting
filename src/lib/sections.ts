@@ -1,4 +1,4 @@
-// 메인 화면 섹션 순서 — 사용자 커스터마이즈 (localStorage)
+// 「날씨의 디테일」 안 항목 순서 — 사용자 커스터마이즈 (localStorage). 큰 블록 순서는 lib/blocks.ts
 export type SectionKey = 'hero' | 'hourly' | 'air' | 'prep' | 'compare' | 'tomorrow' | 'week' | 'sun' | 'radar' | 'places'
 
 export const SECTION_LABEL: Record<SectionKey, string> = {
@@ -21,14 +21,19 @@ const KEY = 'eojeboda:sections'
 
 /** 저장된 순서를 읽는다 (순수 함수 부분 — 테스트 대상) */
 export function normalizeOrder(list: unknown): SectionKey[] {
-  if (!Array.isArray(list)) return [...DEFAULT_ORDER]
+  return fillOrder(list, DEFAULT_ORDER)
+}
+
+/** 저장된 순서에서 모르는 키·중복을 빼고, 없는 키는 기본 순서의 앞 카드 뒤에 채운다 (blocks.ts 도 쓴다) */
+export function fillOrder<T extends string>(list: unknown, defaults: readonly T[]): T[] {
+  if (!Array.isArray(list)) return [...defaults]
   // 중복 키가 있으면 같은 카드가 두 번 그려지고 정렬 indexOf 가 어긋난다
-  const valid = [...new Set(list)].filter((k): k is SectionKey => (DEFAULT_ORDER as string[]).includes(k as string))
+  const valid = [...new Set(list)].filter((k): k is T => (defaults as readonly unknown[]).includes(k))
   // 새로 생긴 섹션은 끝이 아니라 기본 순서에서 바로 앞 카드 뒤에 넣는다.
   // (오늘의 준비가 원래 메인 카드 안에 있었으니, 메인 바로 아래가 자연스럽다)
-  DEFAULT_ORDER.forEach((k, i) => {
+  defaults.forEach((k, i) => {
     if (valid.includes(k)) return
-    const prev = DEFAULT_ORDER.slice(0, i).reverse().find((p) => valid.includes(p))
+    const prev = defaults.slice(0, i).reverse().find((p) => valid.includes(p))
     valid.splice(prev ? valid.indexOf(prev) + 1 : 0, 0, k)
   })
   return valid

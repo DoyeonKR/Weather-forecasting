@@ -1,11 +1,12 @@
-// 동네 CCTV — 보고 있는 동네에서 가장 가까운 도로 영상을 누르지 않아도 바로 튼다.
-// 화면에 보일 때만 받고, 한 번에 30초까지만 튼다 (계속 틀면 데이터를 1분에 8~22MB 쓴다).
-// 30km 안에 카메라가 없거나 영상이 안 나오면 칸을 통째로 숨긴다.
+// 동네 CCTV — 보고 있는 동네에서 가장 가까운 도로 영상을 누르면 튼다.
+// 데이터가 부족한 사람을 위해 누르기 전에는 영상도 재생기(hls.js)도 받지 않는다. 한 번에 30초까지만 튼다.
+// 30km 안에 카메라가 없으면 칸을 통째로 숨긴다.
 import { useEffect, useRef, useState } from 'react'
 import { Play, VideoCamera } from '../icons'
 import { CCTV_NEAR_KM, fetchDong, inCctvArea, loadCameras, type RoadCamera } from '../lib/cctv'
 
 const PLAY_MS = 30_000
+const DATA_NOTE = '30초 재생 · 데이터 보통 5MB'
 /** 파주 영상은 10초씩 잘라 보내 빠른 인터넷에서도 7초쯤 걸린다 — 느린 폰에서 고장으로 오해하지 않게 넉넉히 */
 const START_TIMEOUT_MS = 25_000
 /** 드물게 첫 연결이 멈춘 채로 있다 (응봉고개, 2026-12-28). 이만큼 안 나오면 한 번 새로 연결한다 */
@@ -15,29 +16,48 @@ const RETRY_MS = [500, 5_000, 20_000]
 /** 위 칸이 늦게 채워지거나 살짝 스크롤해도 화면에서 잠깐 벗어난다. 그때마다 끊으면 7초짜리 시작을 처음부터 되풀이한다 */
 const LEAVE_MS = 3_000
 
-type Phase = 'loading' | 'playing' | 'stopped'
+type Phase = 'idle' | 'loading' | 'playing' | 'stopped' | 'failed'
 
-/** 영상 하나. 화면에 있는 동안만 만들어지고, 사라지면 받기를 멈춘다 */
-function Player({ cam, onFail }: { cam: RoadCamera; onFail: () => void }) {
+/** 영상 하나. 누를 때부터 받고, active 가 꺼지면(화면 밖·다른 카메라) 받기를 멈추고 처음 상태로 돌아간다 */
+function Player({ cam, active }: { cam: RoadCamera; active: boolean }) {
   const videoRef = useRef<HTMLVideoElement>(null)
-  const [phase, setPhase] = useState<Phase>('loading')
-  /** 다시 틀 때마다 올린다 — 실시간이라 멈춘 곳부터가 아니라 지금부터 새로 받는다 */
+  const [phase, setPhase] = useState<Phase>('idle')
+  /** 틀 때마다 올린다 (0 = 아직 안 누름) — 실시간이라 멈춘 곳부터가 아니라 지금부터 새로 받는다 */
   const [round, setRound] = useState(0)
-  const failRef = useRef(onFail)
+
   useEffect(() => {
-    failRef.current = onFail
-  })
+    if (active) return
+    setRound(0)
+    setPhase('idle')
+  }, [active])
+
+  function start() {
+    // 아이폰 저전력 모드는 누른 순간에 부른 재생만 허용한다. 영상 주소는 조금 뒤에 붙으므로 여기서 먼저 허락을 받아 둔다
+    const video = videoRef.current
+    if (video) {
+      video.muted = true
+      video.play().catch(() => {})
+    }
+    setPhase('loading')
+    setRound((n) => n + 1)
+  }
 
   useEffect(() => {
     const video = videoRef.current
-    if (!video) return
+    if (!video || round === 0) return
     let gone = false
     let hls: import('hls.js').default | null = null
     let stopTimer: number | undefined
     let reconnectTimer: number | undefined
 
     const fail = () => {
-      if (!gone) failRef.current()
+      if (gone) return
+      window.clearTimeout(startTimer)
+      window.clearTimeout(reconnectTimer)
+      window.clearTimeout(stopTimer)
+      hls?.destroy()
+      hls = null
+      setPhase('failed')
     }
     const startTimer = window.setTimeout(fail, START_TIMEOUT_MS)
     const onPlaying = () => {
@@ -53,7 +73,7 @@ function Player({ cam, onFail }: { cam: RoadCamera; onFail: () => void }) {
     }
     const play = () => {
       video.play().catch((e: unknown) => {
-        // 아이폰 저전력 모드 등은 자동 재생을 막는다 → 영상 고장이 아니니 숨기지 않고 재생 버튼을 보인다
+        // 그래도 재생이 막히면 영상 고장이 아니니 재생 버튼을 다시 보인다
         if (gone || (e as { name?: string })?.name !== 'NotAllowedError') return
         window.clearTimeout(startTimer)
         window.clearTimeout(reconnectTimer)
@@ -61,8 +81,6 @@ function Player({ cam, onFail }: { cam: RoadCamera; onFail: () => void }) {
       })
     }
     video.addEventListener('playing', onPlaying)
-    // React 의 muted 는 속성으로 남지 않는 경우가 있어, 소리 없음을 직접 정해야 자동 재생이 허용된다
-    video.muted = true
 
     // 사파리는 이 형식을 스스로 틀 수 있지만, 느린 카메라에서 9~13초 걸리고 도중에 끊겼다 (hls.js 는 3~4초, 2026-12-28 비교).
     // 그래서 hls.js 를 먼저 쓰고, 못 쓰는 폰(iOS 17.1 이전)이거나 실패하면 자체 재생으로 넘어간다
@@ -114,18 +132,20 @@ function Player({ cam, onFail }: { cam: RoadCamera; onFail: () => void }) {
 
   return (
     <>
-      <video ref={videoRef} muted playsInline autoPlay disablePictureInPicture disableRemotePlayback aria-label={`${cam.name} 실시간 도로 영상`} />
+      <video ref={videoRef} hidden={phase === 'idle' || phase === 'failed'} muted playsInline disablePictureInPicture disableRemotePlayback aria-label={`${cam.name} 실시간 도로 영상`} />
+      {(phase === 'idle' || phase === 'failed') && (
+        <button type="button" className="cctv-start" onClick={start} aria-label={`${cam.name} 영상 ${phase === 'failed' ? '다시 시도' : '보기'}`}>
+          <i>
+            <Play size={26} weight="fill" aria-hidden />
+          </i>
+          <b>{phase === 'failed' ? '지금은 영상이 안 나와요' : '눌러서 실시간 영상 보기'}</b>
+          <small>{phase === 'failed' ? '눌러서 다시 시도' : DATA_NOTE}</small>
+        </button>
+      )}
       {phase === 'loading' && <span className="cctv-wait">영상 불러오는 중…</span>}
       {phase === 'playing' && <span className="cctv-live">실시간</span>}
       {phase === 'stopped' && (
-        <button
-          type="button"
-          className="cctv-again"
-          onClick={() => {
-            setPhase('loading')
-            setRound((n) => n + 1)
-          }}
-        >
+        <button type="button" className="cctv-again" onClick={start}>
           <Play size={18} weight="fill" aria-hidden /> 이어서 보기
         </button>
       )}
@@ -140,7 +160,6 @@ export default function RoadCctv({ lat, lon, label }: { lat: number; lon: number
   const [searching, setSearching] = useState(() => inCctvArea(lat, lon))
   const [index, setIndex] = useState(0)
   const [onScreen, setOnScreen] = useState(false)
-  const boxRef = useRef<HTMLElement>(null)
   const trackRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -170,7 +189,7 @@ export default function RoadCctv({ lat, lon, label }: { lat: number; lon: number
 
   const has = cameras.length > 0
   useEffect(() => {
-    const el = boxRef.current
+    const el = trackRef.current
     if (!has || !el) return
     let inView = false
     let leave: number | undefined
@@ -180,13 +199,10 @@ export default function RoadCctv({ lat, lon, label }: { lat: number; lon: number
       else if (inView) setOnScreen(true)
       else leave = window.setTimeout(() => setOnScreen(false), LEAVE_MS)
     }
-    const io = new IntersectionObserver(
-      ([e]) => {
-        inView = e.isIntersecting
-        update()
-      },
-      { threshold: 0.4 },
-    )
+    const io = new IntersectionObserver(([e]) => {
+      inView = e.isIntersecting
+      update()
+    })
     io.observe(el)
     document.addEventListener('visibilitychange', update)
     return () => {
@@ -223,7 +239,7 @@ export default function RoadCctv({ lat, lon, label }: { lat: number; lon: number
   }
 
   return (
-    <section className="card cctv-card" ref={boxRef} aria-labelledby="cctv-title">
+    <section className="card cctv-card" aria-labelledby="cctv-title">
       <h2 className="section-title cctv-title" id="cctv-title">
         <VideoCamera size={18} weight="duotone" aria-hidden /> {cameras[0].km <= CCTV_NEAR_KM ? `지금 ${place} 근처` : `${place}에서 가장 가까운 CCTV`}
       </h2>
@@ -238,7 +254,7 @@ export default function RoadCctv({ lat, lon, label }: { lat: number; lon: number
       >
         {cameras.map((c, i) => (
           <div className="cctv-slide" key={c.url}>
-            {i === at && onScreen && <Player cam={c} onFail={() => setCameras((list) => list.filter((x) => x.url !== c.url))} />}
+            <Player cam={c} active={i === at && onScreen} />
           </div>
         ))}
       </div>

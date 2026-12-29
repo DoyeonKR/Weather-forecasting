@@ -1144,7 +1144,7 @@ body {
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
 }
 
-/* 설정 > 화면 순서 */
+/* 설정 > 화면 순서 (components/OrderList) */
 .order-list {
   list-style: none;
   margin: 10px 0 0;
@@ -1160,15 +1160,49 @@ body {
   justify-content: space-between;
   border: 1px solid var(--line);
   border-radius: 10px;
-  padding: 8px 10px 8px 12px;
+  padding: 4px 8px 4px 0;
   font-size: 14px;
+}
+
+/* 바로 열었을 때 묶음 제목이 설정 머리줄(고정)에 가려지지 않게 */
+.order-group {
+  scroll-margin-top: 72px;
+}
+
+.settings-sub-title.order-sub {
+  margin-top: 22px;
+}
+
+.order-name {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 손잡이에서 시작한 손가락은 화면을 밀지 않고 줄을 옮긴다 */
+.order-grip {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  touch-action: none;
+  cursor: grab;
+}
+
+.order-list.sorting {
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grabbing;
+}
+
+.order-btns {
+  flex: none;
 }
 
 .order-btns button {
   border: 1px solid var(--line);
   border-radius: 8px;
-  width: 30px;
-  height: 28px;
+  width: 40px;
+  height: 40px;
   cursor: pointer;
   margin-left: 4px;
 }
