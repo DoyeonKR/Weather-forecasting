@@ -891,6 +891,22 @@ body {
   margin: 0;
 }
 
+.foot-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* 링크마다 누르는 자리가 옆으로 10px 씩 넓다(.family-link::after) — 겹치지 않게 벌린다 */
+.foot-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 24px;
+  margin-block: 6px;
+}
+
 .feedback-btn {
   border-radius: 999px;
   text-decoration: none;

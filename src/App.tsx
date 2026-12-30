@@ -1,7 +1,7 @@
 // 메인 화면 — 상태는 lib/use*.ts 훅, 화면 값 계산은 lib/appView.ts, 큰 덩어리는 components/ 에 있다.
 // 여기서는 그것들을 이어 붙이고 화면 순서만 정한다.
 import { Fragment, Suspense, lazy, useEffect, useState } from 'react'
-import { ArrowUp, ArrowsDownUp, Drop, DownloadSimple, ShareNetwork, Star, WifiSlash } from './icons'
+import { ArrowUp, ArrowsDownUp, Drop, ShareNetwork, Star, WifiSlash } from './icons'
 import { buildAppView } from './lib/appView'
 import { loadBlocks, saveBlocks, type BlockKey } from './lib/blocks'
 import { GRADE_LABEL } from './lib/air'
@@ -11,7 +11,6 @@ import { answeredToday, loadFeel, resetFeel, voteFeel, type FeelVote } from './l
 import { buildGlance } from './lib/glance'
 import { detectInApp } from './lib/inapp'
 import { jumpTo } from './lib/jumpTo'
-import { APK_URL, showApkDownload } from './lib/nativeWidget'
 import type { Place } from './lib/places'
 import { loadOrder, saveOrder, type SectionKey } from './lib/sections'
 import { themeMetaColor } from './lib/themeColor'
@@ -414,12 +413,6 @@ export default function App() {
             <button type="button" className="share-bottom" onClick={() => setOrderSignal((n) => n + 1)}>
               <ArrowsDownUp size={18} weight="bold" aria-hidden /> 화면 순서 바꾸기
             </button>
-            {/* 안드로이드 폰 웹에서만: 홈 화면 위젯이 되는 앱(APK) 받기 */}
-            {showApkDownload() && (
-              <a className="share-bottom apk-bottom" href={APK_URL} onClick={() => trackEvent('apk_download', { from: 'bottom' })}>
-                <DownloadSimple size={18} weight="bold" aria-hidden /> 안드로이드 앱 받기 · 홈 화면 위젯
-              </a>
-            )}
             <CoupangBanner id={1020558} template="carousel" height={140} />
             <CoupangBanner id={1020557} template="banner" height={90} maxWidth={728} />
           </div>
